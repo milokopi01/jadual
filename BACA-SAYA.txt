@@ -1,3 +1,9 @@
+v2.3: semua paparan app guna ayat neutral fail jadual — tiada
+sebutan app luar atau sambungan fail dalam paparan pengguna.
+Fungsi upload fail jadual kekal sama. Code.gs teks ralat turut
+neutral — deploy semula Code.gs (New version) untuk teks ralat
+pelayan baharu; frontend v2.3 berfungsi tanpa deploy itu.
+
 v2.2: data tempatan (statistik relief, tetapan, telefon guru, PIN)
 diasingkan ikut kod sekolah pada link — statistik sekolah lain
 tidak lagi muncul pada link sekolah baharu dalam pelayar sama.

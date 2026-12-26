@@ -1,7 +1,7 @@
 {
   "name": "Jadual Ganti Pro",
   "short_name": "Jadual Ganti",
-  "description": "Susun jadual relief guru tidak hadir dan jadual guru, kelas serta bilik khas daripada fail jadual aSc (.roz).",
+  "description": "Susun jadual relief guru tidak hadir dan jadual guru, kelas serta bilik khas daripada fail jadual.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
