@@ -1,3 +1,11 @@
+v2.4: paparan telefon mesra pengguna — bar bawah tetap
+Relief | Jadual | Tetapan, butang besar mesra jari, relief ikut
+langkah, jadual ringkas dengan butang Lagi, semua setting dalam
+senarai menu satu butang satu setting (buka satu pada satu masa).
+Gerbang telefon: log masuk Google besar, Master Admin pautan
+kecil. Mesej status lama dari pelayan dineutralkan dalam paparan.
+Komputer kekal, fungsi tidak berubah.
+
 v2.3: semua paparan app guna ayat neutral fail jadual — tiada
 sebutan app luar atau sambungan fail dalam paparan pengguna.
 Fungsi upload fail jadual kekal sama. Code.gs teks ralat turut

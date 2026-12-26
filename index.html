@@ -562,6 +562,41 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
 #modalUmum p{color:var(--kelabu);white-space:pre-line}
 #modalInput{width:100%;font:inherit;font-size:18px;padding:12px 14px;border:2px solid #cfd8d3;border-radius:12px;margin:8px 0 16px}
 @media(max-width:700px){#bannerLesen{width:calc(100% - 24px)}.gerbang-kad{padding:24px 18px}.pemilik-kad,.master-kad{padding:16px}}
+
+/* ===== v2.4 MESRA TELEFON ===== */
+.menu-tetapan,#btnJadualLagi{display:none}
+#jadualExtra{display:contents}
+@media(max-width:700px){
+ body{padding-bottom:92px}
+ header.atas{position:sticky;top:6px;z-index:40;padding:10px 14px}
+ header.atas .logo{width:42px;height:42px;font-size:22px}
+ header.atas h1{font-size:19px}header.atas small{display:none}
+ .tab-bar{position:fixed;left:10px;right:10px;bottom:10px;z-index:60;padding:6px;border-radius:22px;background:rgba(255,255,255,.96);box-shadow:0 14px 34px rgba(15,39,71,.28)}
+ .tab-bar button{flex:1;min-height:60px;font-size:16px;padding:8px 4px;border-radius:17px}
+ main{padding:14px 10px 30px}
+ .panel-tajuk{margin-bottom:12px}.panel-tajuk p{font-size:14px}.chip{display:none}
+ .langkah{padding:18px;margin-bottom:16px}
+ button,.btn{min-height:56px;font-size:17px}
+ select,input[type=date]{min-height:56px;font-size:17px}
+ #btnAuto{width:100%;min-height:64px;font-size:19px}
+ #btnWA{width:100%;min-height:64px;font-size:18px}
+ .menu-tetapan{display:grid;gap:10px;margin-bottom:16px}
+ .menu-tetapan button{width:100%;min-height:62px;text-align:left;display:flex;justify-content:space-between;align-items:center;font-size:17px}
+ .tetapan-bahagian{display:none!important}
+ .tetapan-bahagian.buka{display:block!important;animation:muncul .3s ease}
+ #btnJadualLagi{display:block;width:100%;margin-top:12px}
+ #jadualExtra{display:none}
+ #jadualExtra.buka{display:block;animation:muncul .3s ease}
+ #jadualExtra .baris{margin-top:12px}
+ #btnGoogle button,#btnGoogle div{min-height:56px}
+ #gerbangMaster button{min-height:44px!important;font-size:15px!important;background:transparent!important;color:var(--biru)!important;box-shadow:none!important;text-decoration:underline}
+ #gerbangMaster p{font-size:13px}
+ .pemilik-kad,.master-kad{margin:12px 10px;padding:16px;border-radius:20px}
+ .pemilik-kad>h2,.master-kad>h2{cursor:pointer;font-size:19px}
+ .pemilik-kad:not(.buka)>*:not(h2),.master-kad:not(.buka)>*:not(h2){display:none!important}
+ .toast{bottom:92px;width:calc(100% - 24px);text-align:center}
+}
+@media print{.tab-bar,.menu-tetapan,#btnJadualLagi{display:none!important}}
 </style>
 </head>
 <body class="berkunci">
@@ -2485,6 +2520,79 @@ $('panelPemilik').addEventListener('click', async e => {
   } catch (err) { toast('❌ ' + err.message); }
 });
 mulaGerbang();
+</script>
+
+<script>
+/* v2.4: paparan telefon mesra pengguna. Fungsi asal tidak diubah. */
+(function(){
+ const telefon=()=>window.matchMedia('(max-width:700px)').matches;
+ /* Ayat neutral: mesej lama dari pelayan tidak bocor ke paparan. */
+ function neutral(t){return String(t||'')
+   .replace(/fail\s*\.roz/gi,'fail jadual')
+   .replace(/\.roz\b/gi,'')
+   .replace(/\baSc\b/gi,'jadual')
+   .replace(/\s{2,}/g,' ');}
+ ['statusData','masterMesej','pemilikMesej','gerbangMesej','toast','infoJadual'].forEach(function(id){
+   const el=document.getElementById(id); if(!el) return;
+   const bersih=()=>{const n=neutral(el.textContent); if(n!==el.textContent) el.textContent=n;};
+   bersih(); new MutationObserver(bersih).observe(el,{childList:true,characterData:true,subtree:true});
+ });
+ /* Label bar bawah telefon pendek dan besar. */
+ const labelTelefon={panelHarian:'⚡ Relief',panelJadual:'📋 Jadual',panelTetapan:'⚙️ Tetapan'};
+ const labelAsal={};
+ document.querySelectorAll('.tab-bar [data-tab]').forEach(function(b){labelAsal[b.dataset.tab]=b.textContent;});
+ function labelTab(){document.querySelectorAll('.tab-bar [data-tab]').forEach(function(b){b.textContent=telefon()?labelTelefon[b.dataset.tab]:labelAsal[b.dataset.tab];});}
+ labelTab(); window.addEventListener('resize',labelTab);
+ /* Tetapan: satu butang satu setting, buka satu pada satu masa (telefon). */
+ const bahagian=[
+  ['langkah1','📂 Fail Jadual Sekolah'],
+  ['tetapanGuru','❄️ Freeze Guru'],
+  ['seksyenTelefon','📱 Telefon WhatsApp Guru'],
+  ['seksyenKepala','🏫 Kepala Surat'],
+  ['seksyenStat','📊 Statistik & Backup']
+ ];
+ const panel=document.getElementById('panelTetapan');
+ if(panel){
+   const menu=document.createElement('div'); menu.className='menu-tetapan';
+   bahagian.forEach(function(x){
+     const sec=document.getElementById(x[0]); if(!sec) return;
+     sec.classList.add('tetapan-bahagian');
+     const b=document.createElement('button'); b.type='button'; b.className='kedua';
+     b.innerHTML='<span>'+x[1]+'</span><span>›</span>';
+     b.addEventListener('click',function(){
+       const sudah=sec.classList.contains('buka');
+       panel.querySelectorAll('.tetapan-bahagian').forEach(function(y){y.classList.remove('buka');});
+       if(!sudah){sec.classList.add('buka'); sec.scrollIntoView({behavior:'smooth',block:'start'});}
+     });
+     menu.appendChild(b);
+   });
+   const tajuk=panel.querySelector('.panel-tajuk');
+   tajuk.after(menu);
+ }
+ /* Jadual: butang Lagi sorok pratonton semua/PDF berasingan/design/logo (telefon). */
+ const btnPratonton=document.getElementById('btnPratontonJadual');
+ if(btnPratonton){
+   const barisUtama=btnPratonton.closest('.baris');
+   const extra=document.createElement('div'); extra.id='jadualExtra';
+   let el=barisUtama.nextElementSibling;
+   const pindah=[];
+   while(el && el.id!=='infoJadual'){pindah.push(el); el=el.nextElementSibling;}
+   pindah.forEach(function(x){extra.appendChild(x);});
+   const lagi=document.createElement('button'); lagi.type='button'; lagi.id='btnJadualLagi'; lagi.className='kedua';
+   lagi.textContent='⋯ Lagi — Semua Jadual, PDF Berasingan, Design, Logo';
+   lagi.addEventListener('click',function(){
+     extra.classList.toggle('buka');
+     lagi.textContent=extra.classList.contains('buka')?'✕ Tutup Lagi':'⋯ Lagi — Semua Jadual, PDF Berasingan, Design, Logo';
+   });
+   barisUtama.after(lagi); lagi.after(extra);
+ }
+ /* Panel master/pemilik telefon: menu senarai, tekan tajuk baru terbuka. */
+ document.querySelectorAll('.pemilik-kad,.master-kad').forEach(function(kad,i){
+   if(i===0) kad.classList.add('buka');
+   const h=kad.querySelector('h2'); if(!h) return;
+   h.addEventListener('click',function(){ if(telefon()) kad.classList.toggle('buka'); });
+ });
+})();
 </script>
 </body>
 </html>
