@@ -766,10 +766,11 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
 <section id="panelMaster" hidden>
  <div class="master-kad">
   <h2>👑 Panel Master Admin Sekolah</h2>
-  <p class="bantu">Anda Master Admin sekolah ini (masuk dengan kata laluan admin sekolah). Upload fail .roz terkini dalam <b>Data &amp; Tetapan</b>, dan sahkan pengguna sekolah anda di bawah — 3 pengguna pertama terus boleh guna, pengguna ke-4 dan seterusnya perlu pengesahan anda. Pengguna yang disahkan terus guna jadual terkini tanpa upload sendiri.</p>
+  <p class="bantu">Anda Master Admin sekolah ini (masuk dengan kata laluan admin sekolah). Upload fail .roz terkini dalam <b>Data &amp; Tetapan</b>, upload logo/icon sekolah di bawah supaya logo itu dipakai pada gerbang, kepala surat, jadual dan cetakan semua pengguna sekolah ini, dan sahkan pengguna sekolah anda di bawah — 3 pengguna pertama terus boleh guna, pengguna ke-4 dan seterusnya perlu pengesahan anda. Pengguna yang disahkan terus guna jadual terkini tanpa upload sendiri.</p>
   <div class="baris">
    <button class="kedua" id="btnSegarMaster">↻ Segarkan senarai pengguna</button>
    <button class="kedua" id="btnTukarKataAdmin">🔑 Tukar Kata Laluan Admin</button>
+   <label class="btn kedua" for="failLogoSekolah" style="cursor:pointer">🖼️ Upload Logo/Icon Sekolah</label><input type="file" id="failLogoSekolah" accept="image/*" hidden>
    <button class="amaran" id="btnKeluarMaster">Keluar Mod Master</button>
   </div>
   <div class="pemilik-borang" style="margin-top:14px">
@@ -1758,6 +1759,22 @@ if (URL_LOGO_SEKOLAH) {
     if (!kepala().logo) { tetapan.kepala = { ...kepala(), logo: URL_LOGO_SEKOLAH }; simpanTetapan(); lukisKepala(); }
   } catch (e) { /* kepala surat belum sedia; logo gerbang tetap dipapar */ }
 }
+/* Logo sekolah dari pelayan (diipload Master Admin) dipakai di semua
+   tempat: gerbang, kepala app, kepala surat, jadual dan cetakan. */
+function pakaiLogoSekolah(url) {
+  if (!url) return;
+  const imgLogo = $('gerbangLogo');
+  if (imgLogo) { imgLogo.onerror = null; imgLogo.src = url; }
+  const logoKepala = document.querySelector('header.atas .logo');
+  if (logoKepala) logoKepala.innerHTML = '<img src="' + url + '" alt="Logo sekolah" style="width:100%;height:100%;object-fit:contain;border-radius:16px;background:#fff">';
+  try {
+    tetapan.kepala = { ...kepala(), logo: url };
+    simpanTetapan(); lukisKepala();
+    if (typeof barisRelief !== 'undefined' && barisRelief.length) lukisJadual();
+    if (typeof pratontonSemasa !== 'undefined' && pratontonSemasa.length)
+      pratontonJadual(pratontonSemasa[0].jenis, pratontonSemasa.map(x => x.id), false);
+  } catch (e) { /* paparan belum sedia */ }
+}
 let idTokenSemasa = sessionStorage.getItem('jgp_idtoken') || '';
 let lesenSemasa = null;
 let perananSemasa = 'PENGGUNA'; // PEMILIK | MASTER | PENGGUNA
@@ -2055,6 +2072,35 @@ $('btnTukarKataAdmin').onclick = async () => {
     toast('🔑 Kata laluan admin sekolah telah ditukar');
   } catch (err) { toast('❌ ' + err.message); }
 };
+$('failLogoSekolah').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const dataUrl = await new Promise((selesai, gagal) => {
+      const r = new FileReader();
+      r.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          const m = 512, sk = Math.min(1, m / Math.max(im.width, im.height));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(im.width * sk));
+          c.height = Math.max(1, Math.round(im.height * sk));
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          selesai(c.toDataURL('image/png'));
+        };
+        im.onerror = gagal;
+        im.src = r.result;
+      };
+      r.onerror = gagal;
+      r.readAsDataURL(f);
+    });
+    toast('🖼️ Sedang upload logo sekolah…');
+    const j = await apiMaster('uploadLogo', { logoDataUrl: dataUrl });
+    if (j.lesen) lesenSemasa = j.lesen;
+    pakaiLogoSekolah(j.logoUrl);
+    toast('✅ Logo sekolah disimpan — kini dipakai pada gerbang, jadual dan cetakan semua pengguna sekolah ini');
+  } catch (err) { toast('❌ ' + err.message); }
+});
 $('panelMaster').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   try {
@@ -2100,6 +2146,7 @@ async function mulaGerbang() {
     const j = await api('semakLesen', { kod: KOD_SEKOLAH });
     lesenSemasa = j.lesen;
     if (j.lesen.nama) $('gerbangSekolah').textContent = j.lesen.nama;
+    if (j.lesen.logoUrl) pakaiLogoSekolah(j.lesen.logoUrl);
     if (!j.lesen.hidup) {
       if (j.lesen.keadaan === 'TAMAT' || j.lesen.keadaan === 'TIDAK_DAFTAR') tunjukPanelBayaran(j.lesen);
       // Lesen tamat/sekat: Master Admin disekat, tetapi pemilik tetap
