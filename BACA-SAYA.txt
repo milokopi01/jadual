@@ -270,3 +270,5 @@ NOTA
   mencukupi; jangan dakwa tanpa had.
 - Harga lesen RM30 setahun dan trial sebulan sudah tertanam dalam
   mesej app dan panel pemilik.
+
+Nota v2.8: log masuk Google telefon — panduan page putih, salin link sekolah, cuba lagi; token halaman penuh diterima.

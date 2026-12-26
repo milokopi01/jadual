@@ -523,6 +523,10 @@ body.mod-pemilik header.atas,body.mod-pemilik main,body.mod-pemilik .kaki{displa
 #btnMasterAdmin:active{transform:translateY(4px);box-shadow:0 2px 0 #c2410c}
 .gerbang-kad .mesej.ralat{color:var(--merah);font-weight:600}
 #btnGoogle{display:flex;justify-content:center;margin:18px 0 6px;min-height:44px}
+.sandaran-google{background:#fff8e6;border:2px solid #f0d48a;border-radius:14px;padding:14px;margin-top:14px;text-align:left;color:#5c4700;font-size:15px;line-height:1.5}
+.sandaran-google[hidden]{display:none}
+.sandaran-google .baris{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.sandaran-google button{flex:1;min-width:150px;min-height:52px;border-radius:12px;font-size:16px;font-weight:700}
 .notis-privasi{background:#f6faf8;border:1px solid #d7e6dc;border-radius:14px;padding:12px 14px;font-size:15px;color:var(--kelabu);margin-top:18px;text-align:left}
 .panel-bayaran{background:#fff8e6;border:2px solid #f0d48a;border-radius:14px;padding:16px;margin-top:18px;text-align:left;color:#5c4700}
 .panel-bayaran[hidden]{display:none}
@@ -654,6 +658,14 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
   <div class="gerbang-cip"><span>📅 Jadual Guru &amp; Kelas</span><span>⚡ Relief Automatik</span><span>🎨 21 Design</span><span>🖨️ Cetak A4</span></div>
   <p class="mesej" id="gerbangMesej">Sedang menyemak link sekolah anda…</p>
   <div id="btnGoogle"></div>
+  <div id="sandaranGoogle" class="sandaran-google" hidden>
+   <b>Page Google jadi putih kosong?</b><br>
+   Ini biasa berlaku bila link dibuka dalam app lain (WhatsApp, Facebook, Telegram). Tekan butang <b>⋯</b> di atas skrin, pilih <b>Buka dalam Chrome</b> atau <b>Buka dalam Safari</b>, kemudian log masuk semula di sana.
+   <div class="baris">
+    <button type="button" id="btnSalinLinkSekolah">📋 Salin Link Sekolah</button>
+    <button type="button" class="kedua" id="btnCubaGoogleLagi">🔄 Cuba Lagi</button>
+   </div>
+  </div>
   <div id="gerbangMaster" hidden>
    <button type="button" class="kedua" id="btnMasterAdmin" style="width:100%;margin-top:10px;min-height:56px;font-size:18px">👑 Master Admin Sekolah</button>
    <p class="bantu" style="margin:8px 0 0">Master Admin sekolah masuk dengan kata laluan admin sekolah sahaja — tidak perlu log masuk Gmail.</p>
@@ -2282,10 +2294,33 @@ $('panelMaster').addEventListener('click', async e => {
     }
   } catch (err) { toast('❌ ' + err.message); }
 });
+function dalamAppLain() {
+  const ua = navigator.userAgent || '';
+  return /FBAN|FBAV|Instagram|Line\/|MicroMessenger|WhatsApp|Telegram|; wv\)/i.test(ua);
+}
+function tunjukSandaranGoogle() {
+  const el = $('sandaranGoogle');
+  if (el) el.hidden = false;
+}
 function mulaGoogle() {
+  // Token yang kembali melalui alamat page (aliran halaman penuh):
+  // simpan, bersihkan alamat, teruskan log masuk kod sekolah sama.
+  try {
+    const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const tokenHash = hash.get('id_token') || hash.get('credential');
+    if (tokenHash) {
+      idTokenSemasa = tokenHash;
+      sessionStorage.setItem('jgp_idtoken', idTokenSemasa);
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  } catch {}
+  // Pelayar dalam app lain: popup Google kerap jadi putih kosong.
+  // Tunjuk jalan keluar jelas dari awal, jangan biar pengguna tersangkut.
+  if (dalamAppLain() || window.matchMedia('(max-width:700px)').matches) tunjukSandaranGoogle();
   if (!window.google || !google.accounts || !google.accounts.id) { setTimeout(mulaGoogle, 300); return; }
   google.accounts.id.initialize({
     client_id: GOOGLE_CLIENT_ID,
+    itp_support: true,
     callback: resp => {
       idTokenSemasa = resp.credential || '';
       try { sessionStorage.setItem('jgp_idtoken', idTokenSemasa); } catch {}
@@ -2293,8 +2328,17 @@ function mulaGoogle() {
     },
   });
   google.accounts.id.renderButton($('btnGoogle'),
-    { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ms' });
+    { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ms', width: 320 });
+  // Jika butang Google tidak muncul langsung, tunjuk sandaran.
+  setTimeout(() => { if (!$('btnGoogle').children.length) tunjukSandaranGoogle(); }, 4000);
 }
+document.addEventListener('click', async e => {
+  if (e.target.id === 'btnSalinLinkSekolah') {
+    try { await navigator.clipboard.writeText(location.href); toast('📋 Link sekolah disalin — tampal dalam Chrome atau Safari'); }
+    catch { toast('Salin link ini: ' + location.href); }
+  }
+  if (e.target.id === 'btnCubaGoogleLagi') location.reload();
+});
 async function mulaGerbang() {
   document.body.classList.add('berkunci');
   if (MOD_PEMILIK) {
