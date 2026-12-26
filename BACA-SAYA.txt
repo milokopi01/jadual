@@ -1,3 +1,13 @@
+v3.1: kepala kad Jadual Relief telefon padat dan kemas —
+logo kecil kiri, JADUAL RELIEF GURU satu baris kecil, nama
+sekolah satu baris fon laras automatik (nama panjang pun
+muat, tidak pecah, tidak potong), kod sekolah satu baris
+kecil. Kotak LAPORAN RELIEF dan tarikh duduk sebaris penuh
+di bawah nama dalam kad, tidak terpotong tepi. Kepala
+tiket telefon turut nama sekolah satu baris. Komputer dan
+cetakan kekal, fungsi dan data tidak berubah, Code.gs
+tidak diubah.
+
 v3.0: tiket relief telefon susun kad baris, bukan jadual
 sempit. Setiap relief: baris atas Waktu, masa, Kelas dan
 Subjek; baris bawah nama guru ganti penuh SATU baris, fon

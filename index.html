@@ -690,6 +690,25 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
  .tiket-kad-nama small{color:#1e6fd9;font-weight:800;letter-spacing:.06em}
 }
 @media print{.tiket-kad-senarai{display:none!important}.tiket table{display:table!important}}
+
+/* ===== v3.1 KEPALA KAD RELIEF TELEFON PADAT ===== */
+@media(max-width:700px){
+ .kepala-rasmi{flex-wrap:wrap;gap:8px 10px;padding:12px 14px;margin-bottom:12px;border-radius:14px}
+ .kepala-rasmi img{width:52px;height:52px;padding:4px;border-radius:10px}
+ .kepala-rasmi .kr-teks{flex:1;min-width:0;line-height:1.25}
+ .kepala-rasmi .kr-tajuk{font-size:10px;letter-spacing:.18em;white-space:nowrap;overflow:hidden}
+ .kepala-rasmi .kr-sekolah{font-size:19px;line-height:1.15;white-space:nowrap;overflow:hidden}
+ .kepala-rasmi .kr-alamat{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .kepala-rasmi .kr-info{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .kr-cop{flex:1 1 100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font-size:10px;letter-spacing:.16em;padding:6px 10px;border-radius:8px}
+ .kr-cop b{display:inline;font-size:13px;white-space:nowrap}
+ .tiket .kepala-rasmi{flex-wrap:nowrap;padding:9px 12px;gap:9px}
+ .tiket .kepala-rasmi img{width:40px;height:40px}
+ .tiket .kepala-rasmi .kr-tajuk{font-size:8.5px;letter-spacing:.14em}
+ .tiket .kepala-rasmi .kr-sekolah{font-size:13px}
+ .tiket .kr-cop{display:none}
+ #hasil>h2{font-size:19px;line-height:1.3}
+}
 </style>
 </head>
 <body class="berkunci">
@@ -1375,8 +1394,8 @@ function infoKepala(k){ return [k.kod&&'KOD SEK : '+k.kod,k.tel&&'TEL : '+k.tel,
 function htmlKepala(){ const k={...kepala()}; if(!k.sekolah) k.sekolah='Sistem Relief Guru';
   const tr=$('tarikh')&&$('tarikh').value?labelTarikh():null;
   const cop=tr?`<div class="kr-cop">LAPORAN RELIEF<b>${esc(tr.pendek)}</b></div>`:'';
-  return `<div class="kepala-rasmi">${k.logo?`<img src="${k.logo}" alt="Logo sekolah">`:''}<div class="kr-teks">${k.tajuk?`<div class="kr-tajuk">${esc(k.tajuk)}</div>`:''}${k.sekolah?`<div class="kr-sekolah">${esc(k.sekolah.toUpperCase())}</div>`:''}${k.alamat?`<div class="kr-alamat">${esc(k.alamat.toUpperCase())}</div>`:''}${infoKepala(k)?`<div class="kr-info">${esc(infoKepala(k)).replace(/ {2,}/g,m=>'&nbsp;'.repeat(m.length))}</div>`:''}${k.email?`<div class="kr-info">EMAIL : ${esc(k.email)}</div>`:''}</div>${cop}</div>`; }
-function lukisKepala(){ const h=htmlKepala(); $('kpPratonton').innerHTML=h||'<p class="bantu">Isi nama sekolah untuk lihat pratonton.</p>'; $('kepalaLaporan').innerHTML=h; }
+  return `<div class="kepala-rasmi">${k.logo?`<img src="${k.logo}" alt="Logo sekolah">`:''}<div class="kr-teks">${k.tajuk?`<div class="kr-tajuk">${esc(k.tajuk)}</div>`:''}${k.sekolah?`<div class="kr-sekolah satu-baris">${esc(k.sekolah.toUpperCase())}</div>`:''}${k.alamat?`<div class="kr-alamat">${esc(k.alamat.toUpperCase())}</div>`:''}${infoKepala(k)?`<div class="kr-info">${esc(infoKepala(k)).replace(/ {2,}/g,m=>'&nbsp;'.repeat(m.length))}</div>`:''}${k.email?`<div class="kr-info">EMAIL : ${esc(k.email)}</div>`:''}</div>${cop}</div>`; }
+function lukisKepala(){ const h=htmlKepala(); $('kpPratonton').innerHTML=h||'<p class="bantu">Isi nama sekolah untuk lihat pratonton.</p>'; $('kepalaLaporan').innerHTML=h; if(typeof muatSatuBaris==='function') muatSatuBaris(); }
 function isiBorangKepala(){ const k=kepala(); Object.entries(KP_MEDAN).forEach(([f,id])=>$(id).value=k[f]||''); lukisKepala(); }
 function simpanTetapan(){delete tetapan.sesi;delete tetapan.masa;localStorage.setItem(KUNCI_TETAPAN,JSON.stringify(tetapan));}
 function statusHarianKePilihan(){Object.entries(hariStatus()).forEach(([g,s])=>{if(s.reason&&s.reason!=='Hadir') tidakHadir.add(g);});}
@@ -1682,8 +1701,9 @@ function lukisTiket(){
 /* Nama penuh kekal SATU baris di telefon: fon dikecilkan automatik
    sehingga nama muat lebar kad — nama tidak dipecah, tidak dipotong. */
 function muatSatuBaris(){
-  document.querySelectorAll('#tiket .satu-baris').forEach(el=>{
+  document.querySelectorAll('#tiket .satu-baris,#kepalaLaporan .satu-baris,#kpPratonton .satu-baris').forEach(el=>{
     el.style.fontSize='';
+    if(el.classList.contains('kr-sekolah')&&!window.matchMedia('(max-width:700px)').matches) return;
     let saiz=parseFloat(getComputedStyle(el).fontSize)||15;
     while(el.scrollWidth>el.clientWidth&&saiz>9){ saiz-=0.5; el.style.fontSize=saiz+'px'; }
   });
