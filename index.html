@@ -2097,6 +2097,7 @@ function kemasKiniButangKeluar() {
 }
 let lesenSemasa = null;
 let perananSemasa = 'PENGGUNA'; // PEMILIK | MASTER | PENGGUNA
+let turutanAuth = 0; // halang sesi lama menimpa log masuk semasa
 let kataLaluanPemilikSemasa = '';
 
 function konfigurasiSiap() {
@@ -2170,15 +2171,19 @@ function bersihkanSesiMaster() {
     sessionStorage.removeItem('jgp_peranan_master');
   } catch {}
   const panel = $('panelMaster');
-  if (panel) panel.hidden = true;
+  if (panel) { panel.hidden = true; panel.style.display = 'none'; panel.setAttribute('aria-hidden', 'true'); }
 }
 function kemasKiniPanelMaster() {
   const panel = $('panelMaster');
-  if (panel) panel.hidden = !(perananSemasa === 'MASTER' || perananSemasa === 'PEMILIK');
+  if (!panel) return;
+  const tunjuk = perananSemasa === 'MASTER' || perananSemasa === 'PEMILIK';
+  panel.hidden = !tunjuk;
+  panel.style.display = tunjuk ? '' : 'none';
+  panel.setAttribute('aria-hidden', tunjuk ? 'false' : 'true');
 }
 function bukaApp(lesen, peranan) {
   lesenSemasa = lesen;
-  perananSemasa = peranan || 'PENGGUNA';
+  perananSemasa = ['MASTER', 'PEMILIK'].includes(peranan) ? peranan : 'PENGGUNA';
   document.body.classList.remove('berkunci');
   $('gerbang').hidden = true;
   tunjukBannerLesen(lesen);
@@ -2238,15 +2243,25 @@ async function muatDataSekolah() {
   tunjukStatus('⏳ Sedang memuatkan jadual terkini sekolah anda…');
   try {
     const j = await api('ambilDataSekolah', { ...medanAkses(), kod: KOD_SEKOLAH });
-    if (j.peranan) { perananSemasa = j.peranan; if (perananSemasa === 'PENGGUNA') bersihkanSesiMaster(); kemasKiniPanelMaster(); }
+    if (j.peranan) {
+      // Respons data tidak boleh naikkan pengguna biasa jadi master.
+      if (j.peranan === 'PENGGUNA') { perananSemasa = 'PENGGUNA'; bersihkanSesiMaster(); }
+      else if (perananSemasa === j.peranan) { /* peranan master/pemilik sedia ada kekal */ }
+      kemasKiniPanelMaster();
+    }
     if (j.adaRoz) { gunaDataSekolah(j); }
     else kosongkanData(j.mesej || 'Belum ada fail jadual untuk sekolah ini.');
   } catch (err) { tunjukStatus('❌ ' + err.message, true); }
 }
 async function selepasLogMasukSekolah() {
+  const turutan = ++turutanAuth;
+  // Log masuk Gmail biasa menamatkan sesi master lama serta-merta,
+  // sebelum respons pelayan kembali.
+  perananSemasa = 'PENGGUNA'; bersihkanSesiMaster(); kemasKiniPanelMaster();
   mesejGerbang('Sedang menyemak akaun anda…');
   try {
     const j = await api('logMasuk', { idToken: idTokenSemasa, kod: KOD_SEKOLAH });
+    if (turutan !== turutanAuth) return;
     idTokenSemasa = '';
     if (j.status === 'AKTIF') {
       simpanTokenSesi(j);
@@ -2256,10 +2271,10 @@ async function selepasLogMasukSekolah() {
       muatDataSekolah();
     }
     else if (j.status === 'MENUNGGU') {
-      padamTokenSesi();
+      padamTokenSesi(); bersihkanSesiMaster(); kemasKiniPanelMaster();
       mesejGerbang('⏳ Akaun ' + j.emel + ' sedang menunggu pengesahan Master Admin sekolah anda. 10 pengguna pertama sekolah ini terus boleh guna; pengguna ke-11 dan seterusnya perlu disahkan oleh Master Admin. Sila cuba log masuk semula selepas disahkan.');
     }
-    else { padamTokenSesi(); mesejGerbang('Akaun anda telah disekat. Sila hubungi Master Admin sekolah anda.', true); }
+    else { padamTokenSesi(); bersihkanSesiMaster(); kemasKiniPanelMaster(); mesejGerbang('Akaun anda telah disekat. Sila hubungi Master Admin sekolah anda.', true); }
   } catch (err) { mesejGerbang(err.message, true); }
 }
 
@@ -2267,14 +2282,20 @@ async function selepasLogMasukSekolah() {
    Gmail untuk tindakan master (upload fail jadual, sahkan pengguna, set
    nama rujukan). Pemilik pada link sekolah guna kata laluan pemilik. */
 let kataLaluanMasterSemasa = '';
-try { kataLaluanMasterSemasa = sessionStorage.getItem('jgp_kata_master') || ''; } catch {}
+// Sesi master lama TIDAK dipulihkan automatik bila page dibuka atau
+// refresh. Master Admin mesti tekan butang Master Admin dan masukkan
+// kata laluan semula; ini elak panel master terwaris pengguna biasa
+// pada pelayar/tab yang sama.
+try {
+  sessionStorage.removeItem('jgp_kata_master');
+  sessionStorage.removeItem('jgp_peranan_master');
+} catch {}
 async function mintaKataLaluanMaster() {
   const tajuk = perananSemasa === 'PEMILIK' ? 'Kata laluan pemilik' : 'Kata laluan admin sekolah';
   const nilai = await modalMinta(tajuk,
     'Masukkan ' + tajuk.toLowerCase() + ' untuk teruskan. Ia hanya diminta sekali dalam sesi ini.', '', 'password');
   if (nilai === null || !String(nilai).trim()) throw new Error(tajuk + ' diperlukan untuk tindakan ini.');
   kataLaluanMasterSemasa = String(nilai).trim();
-  try { sessionStorage.setItem('jgp_kata_master', kataLaluanMasterSemasa); } catch {}
   return kataLaluanMasterSemasa;
 }
 async function apiMaster(tindakan, data = {}) {
@@ -2311,6 +2332,7 @@ async function apiMaster(tindakan, data = {}) {
    MASTER atau PEMILIK; sesi pemilik nampak panel master + upload
    dan boleh upload apa sahaja fail jadual tanpa sekatan. */
 async function masukModMaster() {
+  const turutan = ++turutanAuth;
   try {
     const nilai = await modalMinta('Master Admin sekolah',
       'Masukkan kata laluan admin sekolah anda. Anda tidak perlu log masuk Gmail.', '', 'password');
@@ -2334,11 +2356,8 @@ async function masukModMaster() {
           ? errAdmin : new Error('Kata laluan salah. Sila cuba semula.');
       }
     }
-    const peranan = j.peranan || 'MASTER';
-    try {
-      sessionStorage.setItem('jgp_kata_master', kataLaluanMasterSemasa);
-      sessionStorage.setItem('jgp_peranan_master', peranan);
-    } catch {}
+    if (turutan !== turutanAuth) return;
+    const peranan = j.peranan === 'PEMILIK' ? 'PEMILIK' : 'MASTER';
     bukaApp(j.lesen || lesenSemasa, peranan);
     toast(peranan === 'PEMILIK' ? '👑 Selamat datang, pemilik app' : '👑 Selamat datang, Master Admin sekolah');
     muatDataSekolah();
@@ -2353,6 +2372,7 @@ async function masukModMaster() {
 }
 $('btnMasterAdmin').onclick = masukModMaster;
 $('btnKeluarMaster').onclick = () => {
+  turutanAuth++;
   perananSemasa = 'PENGGUNA';
   bersihkanSesiMaster();
   kemasKiniPanelMaster();
@@ -2429,8 +2449,7 @@ $('btnTukarKataAdmin').onclick = async () => {
     });
     if (perananSemasa === 'MASTER') {
       kataLaluanMasterSemasa = String(baharu).trim();
-      try { sessionStorage.setItem('jgp_kata_master', kataLaluanMasterSemasa); } catch {}
-    }
+        }
     toast('🔑 Kata laluan admin sekolah telah ditukar');
   } catch (err) { toast('❌ ' + err.message); }
 };
@@ -2505,6 +2524,7 @@ function mulaGoogle() {
     itp_support: true,
     callback: resp => {
       idTokenSemasa = resp.credential || '';
+      perananSemasa = 'PENGGUNA'; bersihkanSesiMaster(); kemasKiniPanelMaster();
       selepasLogMasukSekolah();
     },
   });
@@ -2563,22 +2583,6 @@ async function mulaGerbang() {
           padamTokenSesi();
         } catch { padamTokenSesi(); }
       }
-      // Cuba pulih sesi pemilik tersimpan; jika tiada, kekal di gerbang.
-      if (kataLaluanMasterSemasa &&
-          sessionStorage.getItem('jgp_peranan_master') === 'PEMILIK') {
-        try {
-          const jm = await api('senaraiPenggunaSekolah',
-            { kod: KOD_SEKOLAH, kataLaluanPemilik: kataLaluanMasterSemasa });
-          bukaApp(jm.lesen || j.lesen, 'PEMILIK');
-          muatDataSekolah();
-        } catch {
-          kataLaluanMasterSemasa = '';
-          try {
-            sessionStorage.removeItem('jgp_kata_master');
-            sessionStorage.removeItem('jgp_peranan_master');
-          } catch {}
-        }
-      }
       return;
     }
     if (j.lesen.hampirTamat) tunjukPanelBayaran(j.lesen);
@@ -2590,42 +2594,29 @@ async function mulaGerbang() {
     // tanpa log masuk Gmail. Pengguna biasa tidak warisi panel
     // master (bukaApp bersihkan sesi master untuk PENGGUNA).
     if (tokenSesiSemasa) {
+      const turutan = ++turutanAuth;
       try {
         mesejGerbang('Sedang menyemak sesi anda…');
         const js = await api('logMasukSesi', { tokenSesi: tokenSesiSemasa, kod: KOD_SEKOLAH });
+        if (turutan !== turutanAuth) return;
         if (js.status === 'AKTIF') {
-          bukaApp(js.lesen || j.lesen, js.peranan || 'PENGGUNA');
+          const perananSesi = js.peranan === 'PEMILIK' ? 'PEMILIK' : 'PENGGUNA';
+          if (perananSesi === 'PENGGUNA') bersihkanSesiMaster();
+          bukaApp(js.lesen || j.lesen, perananSesi);
           toast('✅ Selamat datang semula, ' + (js.nama || js.emel));
           muatDataSekolah();
           return;
         }
-        padamTokenSesi();
+        padamTokenSesi(); bersihkanSesiMaster(); kemasKiniPanelMaster();
       } catch (errSesi) {
-        padamTokenSesi();
+        if (turutan !== turutanAuth) return;
+        padamTokenSesi(); bersihkanSesiMaster(); kemasKiniPanelMaster();
         mesejGerbang(errSesi.message + ' Sila log masuk Gmail semula.', true);
       }
     }
     if (idTokenSemasa) { selepasLogMasukSekolah(); return; }
-    // Sesi master dalam sessionStorage dipulihkan hanya jika tiada
-    // log masuk emel semasa; jika kata laluan tidak sah, ke gerbang.
-    if (kataLaluanMasterSemasa) {
-      const perananSesi = sessionStorage.getItem('jgp_peranan_master') === 'PEMILIK'
-        ? 'PEMILIK' : 'MASTER';
-      try {
-        const jm = await api('senaraiPenggunaSekolah', perananSesi === 'PEMILIK'
-          ? { kod: KOD_SEKOLAH, kataLaluanPemilik: kataLaluanMasterSemasa }
-          : { kod: KOD_SEKOLAH, kataLaluanAdmin: kataLaluanMasterSemasa });
-        bukaApp(jm.lesen || j.lesen, jm.peranan || perananSesi);
-        muatDataSekolah();
-        return;
-      } catch {
-        kataLaluanMasterSemasa = '';
-        try {
-          sessionStorage.removeItem('jgp_kata_master');
-          sessionStorage.removeItem('jgp_peranan_master');
-        } catch {}
-      }
-    }
+    // Tiada pulihan automatik sesi master: panel Master Admin hanya
+    // dibuka melalui butang Master Admin + kata laluan pada sesi ini.
   } catch (err) { mesejGerbang(err.message, true); }
 }
 
@@ -2817,6 +2808,8 @@ $('btnKeluarPemilik').onclick = () => {
    pada peranti ini. Buka link selepas keluar mesti log masuk
    Gmail semula. */
 $('btnKeluarApp').onclick = async () => {
+  turutanAuth++;
+  perananSemasa = 'PENGGUNA';
   const token = tokenSesiSemasa;
   padamTokenSesi();
   idTokenSemasa = '';

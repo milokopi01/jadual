@@ -1,3 +1,15 @@
+v3.5: keselamatan panel Master Admin — sesi master lama
+tidak lagi dipulihkan automatik bila page dibuka atau
+refresh. Panel Master Admin hanya muncul selepas tekan
+butang Master Admin dan masukkan kata laluan admin
+sekolah pada sesi itu, atau log masuk Gmail pemilik.
+Log masuk Gmail pengguna biasa (termasuk 10 terawal dan
+sesi kekal 30 hari) menamatkan sesi master lama serta-
+merta dan panel disembunyikan sepenuhnya. Keluar Mod
+Master panel hilang dan tidak muncul semula selepas
+refresh. Code.gs tidak berubah, tiada deploy backend
+perlu.
+
 v3.4: analisis relief di bawah matrik — kepala laporan,
 Jadual Relief tarikh, 4 kad statistik, legenda dan arahan
 kini di bawah matrik jadual, supaya sebelum print/save
