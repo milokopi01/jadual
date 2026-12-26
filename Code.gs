@@ -760,8 +760,8 @@ function tindakanKiraRelief_(data) {
   const jadual = data.data;
   if (!jadual || !Array.isArray(jadual.kelas)) throw 'Data jadual tiada. Sila upload fail jadual dahulu.';
   const hari = data.day, takHadir = data.absent || [], status = data.status || {};
-  const minggu = ReliefEngine.schoolWeek(jadual.hari || [], data.mingguMode || 'auto');
-  if (data.auto && !minggu) throw 'Sila pilih minggu sekolah dahulu untuk imbangan relief yang tepat.';
+  const minggu = ReliefEngine.schoolWeek(jadual.hari || [], 'auto'); // Minggu sekolah sentiasa automatik ikut fail jadual; mod manual lama diabaikan.
+  if (data.auto && !minggu) throw 'Minggu sekolah tidak dapat dipastikan dari fail jadual untuk imbangan relief yang tepat.';
   const ctx = {
     data: jadual, day: hari, absent: takHadir, frozen: data.frozen || [],
     emergency: !!data.emergency, status,
@@ -1053,7 +1053,7 @@ function huraiRoz(input){
  if(!hari.length||hari.some(h=>!h)){
   hari=HARI_LALAI.slice(0,Math.max(5,hari.length||5));
   hariAndaian=true;
-  amaran.push('Nama hari tiada dalam fail, jadi hari diandaikan '+hari[0]+' hingga '+hari[hari.length-1]+'. Jika sekolah anda bermula Ahad, pilih Minggu sekolah Ahad–Khamis dan label hari akan ditukar automatik.');
+  amaran.push('Nama hari tiada dalam fail, jadi hari diandaikan '+hari[0]+' hingga '+hari[hari.length-1]+' dan minggu sekolah automatik ikut jadual.');
  }
 
  /* ---- pelajaran ---- */

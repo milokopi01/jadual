@@ -835,10 +835,6 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
   <input type="date" id="tarikh">
   <span id="namaHari" class="tag" style="font-size:19px"></span>
  </div>
- <div class="baris" style="margin-top:12px">
-  <label for="mingguSekolah">Minggu sekolah</label>
-  <select id="mingguSekolah"><option value="auto">Automatik ikut jadual</option><option value="sunday">Ahad–Khamis</option><option value="monday">Isnin–Jumaat</option></select>
- </div>
  <div id="statusMinggu" class="status" role="status"></div>
 </section>
 
@@ -1084,6 +1080,9 @@ const KUNCI_DATA = 'relief_data_asc_v1'+_akhiranKod, KUNCI_REKOD = 'relief_rekod
 const KUNCI_TETAPAN='relief_tetapan_v2'+_akhiranKod;
 let tetapan; try{tetapan=JSON.parse(localStorage.getItem(KUNCI_TETAPAN))||{freeze:[],harian:{}};}catch{tetapan={freeze:[],harian:{}};}
 tetapan.freeze ||= []; tetapan.harian ||= {};
+// Minggu sekolah sentiasa automatik ikut fail jadual (v4.2):
+// tetapan manual lama dimigrasi ke automatik, tiada dropdown lagi.
+tetapan.mingguSekolah='auto';
 // Masa hanya dari fail jadual. Masa manual lama dibersihkan
 // supaya tidak clash dengan masa dalam fail.
 delete tetapan.sesi; delete tetapan.masa;
@@ -1456,12 +1455,10 @@ function htmlKepala(){ const k={...kepala()}; if(!k.sekolah) k.sekolah='Sistem R
   return `<div class="kepala-rasmi">${k.logo?`<img src="${k.logo}" alt="Logo sekolah">`:''}<div class="kr-teks">${k.tajuk?`<div class="kr-tajuk">${esc(k.tajuk)}</div>`:''}${k.sekolah?`<div class="kr-sekolah satu-baris">${esc(k.sekolah.toUpperCase())}</div>`:''}${k.alamat?`<div class="kr-alamat">${esc(k.alamat.toUpperCase())}</div>`:''}${infoKepala(k)?`<div class="kr-info">${esc(infoKepala(k)).replace(/ {2,}/g,m=>'&nbsp;'.repeat(m.length))}</div>`:''}${k.email?`<div class="kr-info">EMAIL : ${esc(k.email)}</div>`:''}</div>${cop}</div>`; }
 function lukisKepala(){ const h=htmlKepala(); $('kpPratonton').innerHTML=h||'<p class="bantu">Isi nama sekolah untuk lihat pratonton.</p>'; $('kepalaLaporan').innerHTML=h; if(typeof muatSatuBaris==='function') muatSatuBaris(); }
 function isiBorangKepala(){ const k=kepala(); Object.entries(KP_MEDAN).forEach(([f,id])=>$(id).value=k[f]||''); lukisKepala(); }
-function simpanTetapan(){delete tetapan.sesi;delete tetapan.masa;localStorage.setItem(KUNCI_TETAPAN,JSON.stringify(tetapan));}
+function simpanTetapan(){delete tetapan.sesi;delete tetapan.masa;tetapan.mingguSekolah='auto';localStorage.setItem(KUNCI_TETAPAN,JSON.stringify(tetapan));}
 function statusHarianKePilihan(){Object.entries(hariStatus()).forEach(([g,s])=>{if(s.reason&&s.reason!=='Hadir') tidakHadir.add(g);});}
 function mingguAktif(){
-  const mode=tetapan.mingguSekolah||'auto';
-  if(mode==='sunday')return{startDay:0,label:'Ahad–Khamis'};
-  if(mode==='monday')return{startDay:1,label:'Isnin–Jumaat'};
+  // Sentiasa automatik ikut fail jadual; tiada pilihan manual.
   const idx=(DATA?.hari||[]).map(indeksHari);
   if(idx.includes(0)&&!idx.includes(5))return{startDay:0,label:'Ahad–Khamis'};
   if(idx.includes(5)&&!idx.includes(0))return{startDay:1,label:'Isnin–Jumaat'};
@@ -1469,15 +1466,15 @@ function mingguAktif(){
 }
 function mulaMinggu(tarikh,startDay){const d=new Date(tarikh+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()-startDay+7)%7));return d.toISOString().slice(0,10);}
 function lukisMinggu(){
- $('mingguSekolah').value=['auto','sunday','monday'].includes(tetapan.mingguSekolah)?tetapan.mingguSekolah:'auto';
  const week=mingguAktif(),date=$('tarikh').value,el=$('statusMinggu');
  el.className='status'+(week?'':' ralat');
- el.textContent=week?(week.label+(date?' · Rekod '+mulaMinggu(date,week.startDay)+' hingga '+date:'')):(DATA?'Minggu sekolah tidak dapat dipastikan. Pilih Ahad–Khamis atau Isnin–Jumaat.':'Muatkan jadual atau pilih minggu sekolah.');
+ el.textContent=week?(week.label+' · automatik ikut jadual'+(date?' · Rekod '+mulaMinggu(date,week.startDay)+' hingga '+date:'')):(DATA?'Minggu sekolah automatik ikut jadual.':'Muatkan fail jadual, minggu sekolah automatik ikut jadual.');
 }
 function sesuaikanHariAndaian(){
- // Fail jadual tanpa nama hari: label hari ikut pilihan Minggu sekolah.
+ // Fail jadual tanpa nama hari: label hari ikut andaian automatik
+ // fail (Isnin–Jumaat). Tiada pilihan manual lagi.
  if(!DATA||!DATA.hariAndaian)return;
- const sasaran=tetapan.mingguSekolah==='sunday'?['AHAD','ISNIN','SELASA','RABU','KHAMIS','JUMAAT','SABTU']:['ISNIN','SELASA','RABU','KHAMIS','JUMAAT','SABTU','AHAD'];
+ const sasaran=['ISNIN','SELASA','RABU','KHAMIS','JUMAAT','SABTU','AHAD'];
  const peta={};DATA.hari.forEach((h,i)=>{peta[h]=sasaran[i]||h;});
  if(DATA.hari.every(h=>peta[h]===h))return;
  DATA.hari=DATA.hari.map(h=>peta[h]);
@@ -1487,7 +1484,6 @@ function sesuaikanHariAndaian(){
  (DATA.slotJadual||[]).forEach(k=>{k.hari=peta[k.hari]||k.hari;});
  simpanData(DATA);$('namaHari').textContent=hariDipilih()||'';lukisGuru();lukisTetapan();
 }
-$('mingguSekolah').onchange=()=>{tetapan.mingguSekolah=$('mingguSekolah').value;simpanTetapan();sesuaikanHariAndaian();lukisMinggu();sembunyiHasil();};
 function minitMasa(t){const m=String(t||'').match(/^(\d{1,2}):(\d{2})$/);return m?+m[1]*60+ +m[2]:null;}
 function julatMasaKad(w,kelas){
  const namaKelas=String(kelas||'').split(' (')[0].split(', ')[0];
@@ -1565,7 +1561,7 @@ function jumlahReliefBulan(){ const r=bacaRekod(), bln=($('tarikh').value||'').s
 async function bina(auto){
   if(!DATA) return toast('Sila masukkan fail jadual dahulu');
   const h=hariDipilih(); if(!h) return toast('Sila pilih tarikh dahulu');
-  if(auto&&!mingguAktif()) return toast('Sila pilih minggu sekolah dahulu untuk imbangan relief yang tepat.');
+  if(auto&&!mingguAktif()) return toast('Minggu sekolah tidak dapat dipastikan dari fail jadual untuk imbangan relief yang tepat.');
   const tak=guruTakHadir(); if(!tak.length) return toast('Sila tanda guru yang tidak hadir');
   // Baris relief, agihan automatik dan senarai calon dikira di pelayan.
   await kiraReliefServer(auto);
@@ -2878,7 +2874,7 @@ async function kiraReliefServer(auto) {
     ...medanAkses(), kod: KOD_SEKOLAH, data: DATA, day: hariDipilih(),
     absent: guruTakHadir(), status: hariStatus(), frozen: tetapan.freeze,
     emergency: $('kecemasan').checked, auto, tarikh: $('tarikh').value,
-    rekod: bacaRekod(), mingguMode: tetapan.mingguSekolah || 'auto',
+    rekod: bacaRekod(), mingguMode: 'auto',
   });
   barisRelief = j.barisRelief;
   calonCache = j.calon || {};

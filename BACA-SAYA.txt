@@ -1,3 +1,13 @@
+v4.2: Minggu sekolah sentiasa automatik ikut fail jadual.
+Dropdown Minggu sekolah dibuang dari semua paparan telefon
+dan komputer; app terus automatik, tiada pilihan manual
+Ahad-Khamis atau Isnin-Jumaat lagi. Tetapan lama bukan
+automatik dan backup lama dimigrasi ke automatik semasa
+dimuatkan atau dipulihkan. Hari andaian fail tanpa nama hari
+ikut andaian automatik fail. Pelayan turut abaikan mod manual
+lama dari klien lama. Code.gs berubah, deploy Apps Script
+New version perlu, URL Web App kekal sama.
+
 v4.1: butang gerbang Google papar akaun semasa — butang
 gaya Google putih pill logo G terkawal app papar nama dan
 emel akaun sesi kekal yang disahkan (Log masuk sebagai
