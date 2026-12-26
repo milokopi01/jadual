@@ -1532,7 +1532,10 @@ function lukisJadualLama(){
 }
 let slotAktif=null,jadualTarikh='';
 function lukisJadual(){ lukisJadualLama(); lukisGrid(); lukisTiket(); janaGambar(); simpanRekodSenyap(); lukisStat(); }
-let zoomGrid=null; // null = lalai (telefon: saiz semula jadi + tatal; komputer: muat skrin), 'muat' = muat semua
+const KUNCI_ZOOM='reliefZoomGrid'+_akhiranKod;
+let zoomGrid=null; // null = lalai (telefon: saiz semula jadi + tatal; komputer: muat skrin), 'muat' = muat semua, nombor = skala pilihan pengguna
+try{const _z=localStorage.getItem(KUNCI_ZOOM); if(_z==='muat') zoomGrid='muat'; else if(_z!==null&&isFinite(+_z)) zoomGrid=Math.min(2.2,Math.max(.3,+_z));}catch(e){}
+function simpanZoom(){try{if(zoomGrid===null)localStorage.removeItem(KUNCI_ZOOM);else localStorage.setItem(KUNCI_ZOOM,String(zoomGrid));}catch(e){}}
 function aturZoomGrid(){
   const t=$('grid'),wr=$('gridWrap'); if(!t||!wr) return;
   const telefon=window.matchMedia('(max-width:700px)').matches;
@@ -1546,7 +1549,7 @@ function aturZoomGrid(){
     t.style.zoom=z;
   } else t.style.zoom=zoomGrid;
 }
-function setZoom(z){zoomGrid=Math.min(2.2,Math.max(.3,z));aturZoomGrid();}
+function setZoom(z){zoomGrid=Math.min(2.2,Math.max(.3,z));simpanZoom();aturZoomGrid();}
 // Auto-fit after every redraw, once layout and fonts settle, and whenever the grid becomes visible.
 function muatAuto(){ if(zoomGrid!==null&&zoomGrid!=='muat') return; aturZoomGrid(); requestAnimationFrame(()=>{aturZoomGrid(); setTimeout(()=>{if(zoomGrid===null)aturZoomGrid();},300);}); }
 window.addEventListener('resize',()=>{if(zoomGrid===null||zoomGrid==='muat') aturZoomGrid();});
@@ -1556,7 +1559,7 @@ if(window.ResizeObserver) new ResizeObserver(()=>{if(zoomGrid===null||zoomGrid==
   const wr=$('gridWrap'),alat=$('zoomAlat');
   alat.addEventListener('click',e=>{const b=e.target.closest('[data-zoom]');if(!b)return;
     const kini=parseFloat($('grid').style.zoom)||1;
-    if(b.dataset.zoom==='muat'){zoomGrid=window.matchMedia('(max-width:700px)').matches?'muat':null;aturZoomGrid();}
+    if(b.dataset.zoom==='muat'){zoomGrid='muat';simpanZoom();aturZoomGrid();}
     else setZoom(kini*(b.dataset.zoom==='+'?1.15:1/1.15));});
   let cubit=null;
   const jarak=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -1564,12 +1567,14 @@ if(window.ResizeObserver) new ResizeObserver(()=>{if(zoomGrid===null||zoomGrid==
     cx:(e.touches[0].clientX+e.touches[1].clientX)/2-wr.getBoundingClientRect().left,cy:(e.touches[0].clientY+e.touches[1].clientY)/2-wr.getBoundingClientRect().top};seretan=null;}},{passive:true});
   wr.addEventListener('touchmove',e=>{if(!cubit||e.touches.length!==2)return;e.preventDefault();
     const z=Math.min(2.2,Math.max(.3,cubit.z*jarak(e.touches)/cubit.d)),k=z/cubit.z;
-    zoomGrid=z;$('grid').style.zoom=z;
+    zoomGrid=z;$('grid').style.zoom=z;simpanZoom();
     wr.scrollLeft=(cubit.sl+cubit.cx)*k-cubit.cx;wr.scrollTop=(cubit.st+cubit.cy)*k-cubit.cy;},{passive:false});
-  wr.addEventListener('touchend',e=>{if(e.touches.length<2)cubit=null;});
+  wr.addEventListener('touchend',e=>{if(e.touches.length<2){if(cubit)simpanZoom();cubit=null;}},{passive:true});
+  wr.addEventListener('touchcancel',()=>{if(cubit)simpanZoom();cubit=null;},{passive:true});
   wr.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();setZoom((parseFloat($('grid').style.zoom)||1)*Math.exp(-e.deltaY*.0015));},{passive:false});
 })();
 function lukisGrid(){
+  const _wr=$('gridWrap'), _sl=_wr?_wr.scrollLeft:0, _st=_wr?_wr.scrollTop:0;
   const h=hariDipilih(), tak=guruTakHadir(), W=DATA.waktu[h]||[];
   const perluW=new Set(barisRelief.map(b=>b.waktu));
   const ajar=(g,w)=>DATA.kelas.filter(k=>k.hari===h&&k.waktu===w&&k.guru===g);
@@ -1606,7 +1611,7 @@ function lukisGrid(){
   $('grid').innerHTML=html;
   const belumW=new Set(barisRelief.filter(b=>!b.pengganti).map(b=>b.waktu));
   $('grid').querySelectorAll('tr').forEach(tr=>{[...tr.children].forEach((c,ci)=>{const w=W[ci-1];if(ci>0&&belumW.has(w))c.classList.add('lajur-belum');});});
-  zoomGrid=null; muatAuto();
+  aturZoomGrid(); if(_wr){_wr.scrollLeft=_sl;_wr.scrollTop=_st;}
   $('arahanGrid').innerHTML = slotAktif!==null
     ? `👉 Dipilih: <b>Waktu ${barisRelief[slotAktif].waktu} · ${barisRelief[slotAktif].kelas}</b>. Sekarang tekan petak <b>kuning atau kelabu berjalur</b> pada lajur yang sama.`
     : (window.matchMedia('(max-width:700px)').matches

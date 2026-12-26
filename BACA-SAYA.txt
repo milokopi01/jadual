@@ -1,3 +1,14 @@
+v3.2: grid relief telefon mesra cubit dua jari — cubit
+zoom grid sahaja, tidak zoom seluruh page. Pilih kad,
+anak panah atau petak kuning TIDAK lagi ubah zoom atau
+kedudukan tatal (punca lama: zoom direset setiap grid
+dilukis semula). Saiz matrik statik ikut pilihan pengguna:
+butang - / Muat skrin / + dan cubit dua jari tetapkan
+skala, skala kekal semasa pilih kad dan tukar hari/guru,
+dan diingat selepas refresh ikut kod sekolah. Muat skrin
+hanya bila pengguna tekan sendiri. Komputer kekal, fungsi
+relief tidak berubah, Code.gs tidak diubah.
+
 v3.1: kepala kad Jadual Relief telefon padat dan kemas —
 logo kecil kiri, JADUAL RELIEF GURU satu baris kecil, nama
 sekolah satu baris fon laras automatik (nama panjang pun
