@@ -558,7 +558,7 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
    </label>
    <button id="btnMasukPemilik" style="width:100%;margin-top:14px">Masuk Panel Pemilik</button>
   </div>
-  <div class="notis-privasi">🔒 <b>Notis privasi:</b> Fail jadual .roz yang anda upload akan disimpan dalam simpanan pemilik app selama <b>2 tahun</b> untuk rekod dan sokongan, kemudian dipadam automatik. Fail .roz sekolah lain akan ditolak — hanya fail sekolah anda sendiri diterima.</div>
+  <div class="notis-privasi">🔒 <b>Notis privasi:</b> Fail jadual .roz yang anda upload akan disimpan dalam simpanan pemilik app selama <b>setahun</b> untuk rekod dan sokongan, kemudian dipadam automatik. Fail .roz sekolah lain akan ditolak — hanya fail sekolah anda sendiri diterima.</div>
   <div id="panelBayaran" class="panel-bayaran" hidden>
    <h2>💳 Sambung lesen — <span id="bayaranHarga"></span></h2>
    <p style="margin:0 0 8px">Bank in ke akaun <b id="bayaranBank"></b> di bawah, kemudian WhatsApp slip bayaran kepada pemilik app. Lesen sekolah anda akan dilanjutkan setahun dan link yang sama hidup semula.</p>
@@ -712,7 +712,7 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
   <div style="font-size:42px">📂</div>
   <div><b>Tekan di sini</b> untuk pilih fail jadual aSc (.roz)</div>
   <div class="bantu" style="margin:6px 0 0">Fail .roz dibaca terus — guru, kelas, subjek, hari, waktu dan masa setiap waktu diambil automatik, tidak perlu isi masa manual.</div>
-  <div class="bantu" style="margin:8px 0 0">🔒 Fail .roz yang diupload disimpan dalam simpanan pemilik app selama 2 tahun untuk rekod dan sokongan, kemudian dipadam automatik. Hanya fail .roz sekolah anda sendiri diterima.</div>
+  <div class="bantu" style="margin:8px 0 0">🔒 Fail .roz yang diupload disimpan dalam simpanan pemilik app selama setahun untuk rekod dan sokongan, kemudian dipadam automatik. Hanya fail .roz sekolah anda sendiri diterima.</div>
  </label>
  <div id="statusData" class="status tersembunyi"></div>
 </section>
@@ -769,6 +769,7 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
   <p class="bantu">Anda Master Admin sekolah ini (masuk dengan kata laluan admin sekolah). Upload fail .roz terkini dalam <b>Data &amp; Tetapan</b>, upload logo/icon sekolah di bawah supaya logo itu dipakai pada gerbang, kepala surat, jadual dan cetakan semua pengguna sekolah ini, dan sahkan pengguna sekolah anda di bawah — 3 pengguna pertama terus boleh guna, pengguna ke-4 dan seterusnya perlu pengesahan anda. Pengguna yang disahkan terus guna jadual terkini tanpa upload sendiri.</p>
   <div class="baris">
    <button class="kedua" id="btnSegarMaster">↻ Segarkan senarai pengguna</button>
+   <button class="kedua" id="btnMuatTurunRoz">⬇️ Muat Turun .roz Terkini</button>
    <button class="kedua" id="btnTukarKataAdmin">🔑 Tukar Kata Laluan Admin</button>
    <label class="btn kedua" for="failLogoSekolah" style="cursor:pointer">🖼️ Upload Logo/Icon Sekolah</label><input type="file" id="failLogoSekolah" accept="image/*" hidden>
    <button class="amaran" id="btnKeluarMaster">Keluar Mod Master</button>
@@ -2055,6 +2056,23 @@ function lukisSenaraiPenggunaMaster(senarai) {
       '</td></tr>').join('') + '</table>';
 }
 $('btnSegarMaster').onclick = muatPanelMaster;
+function simpanFailRoz(j) {
+  const binari = atob(j.failBase64);
+  const bait = new Uint8Array(binari.length);
+  for (let i = 0; i < binari.length; i++) bait[i] = binari.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bait], { type: 'application/octet-stream' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = j.namaFail || 'jadual.roz';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+$('btnMuatTurunRoz').onclick = async () => {
+  try {
+    toast('⏳ Sedang menyediakan fail .roz…');
+    simpanFailRoz(await apiMaster('muatTurunRoz', {}));
+    toast('✅ Fail .roz terkini dimuat turun');
+  } catch (err) { toast('❌ ' + err.message); }
+};
 $('btnTukarKataAdmin').onclick = async () => {
   try {
     if (!kataLaluanMasterSemasa) await mintaKataLaluanMaster();
@@ -2336,6 +2354,7 @@ function lukisSenaraiSekolah(senarai) {
       '<td>' + tagStatus(x.status) + '</td>' +
       '<td><button class="kedua" data-salin="' + esc(x.kod) + '">📋 Salin link</button>' +
       '<button class="kedua" data-tukar-rujukan="' + esc(x.kod) + '" data-nama-rujukan="' + esc(x.namaRujukan || '') + '">🏷️ Nama Rujukan</button>' +
+      (x.rozTerkiniNama ? '<button class="kedua" data-muat-turun-roz="' + esc(x.kod) + '">⬇️ Muat Turun .roz</button>' : '') +
       '<button data-lanjut="' + esc(x.kod) + '">➕ Lanjut 1 tahun</button>' +
       (String(x.status).toUpperCase() === 'SEKAT'
         ? '<button class="kedua" data-nyahsekat="' + esc(x.kod) + '">Buka sekatan</button>'
@@ -2407,6 +2426,7 @@ $('panelPemilik').addEventListener('click', async e => {
       await apiPemilik('kemasKiniSekolah', { kod: b.dataset.tukarRujukan, namaRujukan: String(namaBaharu).trim() });
       toast('🏷️ Nama rujukan sekolah dikemas kini'); muatPanelPemilik();
     }
+    else if (b.dataset.muatTurunRoz) { toast('⏳ Sedang menyediakan fail .roz…'); simpanFailRoz(await apiPemilik('muatTurunRoz', { kod: b.dataset.muatTurunRoz })); toast('✅ Fail .roz dimuat turun'); }
     else if (b.dataset.lanjut) { const j = await apiPemilik('lanjutExpired', { kod: b.dataset.lanjut, bulan: 12 }); toast('✅ Tempoh dilanjutkan hingga ' + j.lesen.tarikhTamat); muatPanelPemilik(); }
     else if (b.dataset.sekat) { await apiPemilik('sekatSekolah', { kod: b.dataset.sekat, sekat: true }); toast('🔒 Sekolah disekat'); muatPanelPemilik(); }
     else if (b.dataset.nyahsekat) { await apiPemilik('sekatSekolah', { kod: b.dataset.nyahsekat, sekat: false }); toast('🔓 Sekatan dibuka'); muatPanelPemilik(); }
