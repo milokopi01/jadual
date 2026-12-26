@@ -492,7 +492,7 @@ body.mod-pemilik header.atas,body.mod-pemilik main,body.mod-pemilik .kaki{displa
 #gerbang{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(160deg,#e3f0ff,#eef5ff 55%,#e6f6ec);overflow:auto}
 #gerbang[hidden]{display:none}
 .gerbang-kad{background:#fff;border-radius:22px;box-shadow:0 18px 50px rgba(15,39,71,.18);max-width:520px;width:100%;padding:30px 26px;text-align:center}
-.gerbang-kad img{width:72px;height:72px;border-radius:16px}
+.gerbang-kad img{width:104px;height:104px;border-radius:18px;object-fit:contain;background:#fff}
 .gerbang-kad h1{font-size:26px;margin:12px 0 4px;color:var(--teks)}
 .gerbang-kad .sekolah-nama{font-weight:700;color:var(--hijau);font-size:20px;margin:8px 0 0}
 .gerbang-kad .mesej{color:var(--kelabu);margin:12px 0}
@@ -543,7 +543,7 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
 <div id="bannerLesen" hidden></div>
 <div id="gerbang" role="dialog" aria-modal="true" aria-labelledby="gerbangTajuk">
  <div class="gerbang-kad">
-  <img src="icon-192.png" alt="">
+  <img id="gerbangLogo" src="icon-192.png" alt="Logo sekolah">
   <h1 id="gerbangTajuk">Jadual Ganti Pro</h1>
   <p class="sekolah-nama" id="gerbangSekolah"></p>
   <p class="mesej" id="gerbangMesej">Sedang menyemak link sekolah anda…</p>
@@ -1745,6 +1745,19 @@ const MOD_PEMILIK = SEGMEN_TERAKHIR.toLowerCase() === 'pemilik';
 const KOD_SEKOLAH = MOD_PEMILIK ? '' :
   (new URLSearchParams(location.search).get('sekolah') ||
    (/^[A-Za-z]{2,4}\d{3,5}$/.test(SEGMEN_TERAKHIR) ? SEGMEN_TERAKHIR : '')).toUpperCase();
+/* Logo sekolah sebenar ikut kod pada link: logo/<KOD>.png dalam repo.
+   Jika fail logo sekolah itu tiada, kekal ikon app. Logo sama juga
+   jadi logo kepala surat lalai selagi pengguna belum upload sendiri. */
+const URL_LOGO_SEKOLAH = KOD_SEKOLAH
+  ? new URL('logo/' + KOD_SEKOLAH + '.png', location.origin + '/' + (LALUAN[0] || '') + '/').href
+  : '';
+if (URL_LOGO_SEKOLAH) {
+  const imgLogo = $('gerbangLogo');
+  if (imgLogo) { imgLogo.onerror = () => { imgLogo.onerror = null; imgLogo.src = 'icon-192.png'; }; imgLogo.src = URL_LOGO_SEKOLAH; }
+  try {
+    if (!kepala().logo) { tetapan.kepala = { ...kepala(), logo: URL_LOGO_SEKOLAH }; simpanTetapan(); lukisKepala(); }
+  } catch (e) { /* kepala surat belum sedia; logo gerbang tetap dipapar */ }
+}
 let idTokenSemasa = sessionStorage.getItem('jgp_idtoken') || '';
 let lesenSemasa = null;
 let perananSemasa = 'PENGGUNA'; // PEMILIK | MASTER | PENGGUNA
