@@ -1,3 +1,4 @@
+v2.5: keselamatan panel master — log masuk emel biasa sembunyikan panel Master Admin dan bersihkan sesi master lama; panel hanya sesi Master Admin sekolah atau pemilik; keluar mod master panel hilang serta-merta.
 v2.4: paparan telefon mesra pengguna — bar bawah tetap
 Relief | Jadual | Tetapan, butang besar mesra jari, relief ikut
 langkah, jadual ringkas dengan butang Lagi, semua setting dalam
