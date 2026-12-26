@@ -17,7 +17,6 @@
       admin default sekolah baharu (sel B2) dalam Sheet database.
    ============================================================ */
 
-const EMEL_PEMILIK = 'rph.naim@gmail.com';
 const NAMA_FOLDER = 'JADUAL GANTI PRO';
 const NAMA_SHEET = 'Database Jadual Ganti Pro';
 const GOOGLE_CLIENT_ID = '977378378749-9mju3mnfmfa7gtihb7l5hfj04hlduimn.apps.googleusercontent.com';
@@ -301,12 +300,12 @@ function rekodPengguna_(emel) {
   return bacaTab_('PENGGUNA').find(r => String(r.emel).toLowerCase() === emel) || null;
 }
 /* Pengguna Gmail sesebuah sekolah ikut turutan baris pendaftaran.
-   Emel pemilik tidak dikira dalam had auto-aktif sekolah. */
+   Semua Gmail dikira sama, termasuk Gmail pemilik app — pada link
+   sekolah pemilik app juga pengguna biasa (v3.9). */
 function penggunaSekolah_(kod) {
   kod = String(kod || '').trim().toUpperCase();
   return bacaTab_('PENGGUNA').filter(p =>
-    String(p.kod).toUpperCase() === kod &&
-    String(p.emel).toLowerCase() !== EMEL_PEMILIK);
+    String(p.kod).toUpperCase() === kod);
 }
 /* Peraturan baharu v2.6: pengguna sedia ada yang MENUNGGU tetapi
    berada dalam 10 akaun pertama sekolahnya menjadi AKTIF. Hanya
@@ -323,20 +322,21 @@ function aktifkanMenungguDalamHad_(kod) {
   });
   return senarai;
 }
-/* Peranan log masuk Gmail: PEMILIK (emel pemilik) atau PENGGUNA.
-   Master Admin sekolah BUKAN peranan emel — tiada Master Admin
-   berdaftar dan tiada emel master. Sesiapa yang ada kata laluan
-   admin sekolah ialah Master Admin sekolah itu, dan dia tidak
-   perlu log masuk Gmail untuk tindakan master. */
+/* Peranan log masuk Gmail sentiasa PENGGUNA (v3.9): tiada Gmail
+   yang automatik jadi pemilik atau Master Admin pada link sekolah,
+   termasuk Gmail pemilik app. Pemilik app hanya melalui link
+   pemilik + kata laluan pemilik; Master Admin sekolah hanya kata
+   laluan admin sekolah dalam page semasa. Fungsi ini kekal supaya
+   rekod sesi lama berlabel PEMILIK (sebelum v3.9) tidak sepadan
+   dan ditolak sahkanSesi_ — sesi lama itu terbatal sendiri. */
 function perananPengguna_(emel) {
-  return emel === EMEL_PEMILIK ? 'PEMILIK' : 'PENGGUNA';
+  return 'PENGGUNA';
 }
-/* Sahkan pengguna Gmail boleh guna app sekolah ini. Pulang peranan.
-   Pemilik terus dibenarkan; pengguna biasa mesti AKTIF (10 pengguna
-   pertama sekolah terus AKTIF, seterusnya Master Admin sahkan). */
+/* Sahkan pengguna Gmail boleh guna app sekolah ini. Pengguna mesti
+   AKTIF (10 pengguna pertama sekolah terus AKTIF, seterusnya
+   Master Admin sahkan). */
 function pastikanPenggunaAktif_(emel, rekod) {
-  const peranan = perananPengguna_(emel);
-  if (peranan !== 'PENGGUNA') return peranan;
+  const peranan = 'PENGGUNA';
   let p = rekodPengguna_(emel);
   if (!p) throw 'Akaun anda belum berdaftar untuk sekolah ini. Sila log masuk dahulu; jika anda bukan antara 10 pengguna pertama sekolah ini, Master Admin sekolah perlu sahkan akaun anda.';
   if (String(p.kod).toUpperCase() !== String(rekod.kod).toUpperCase())
@@ -360,30 +360,11 @@ function pastikanPenggunaAktif_(emel, rekod) {
 function kataLaluanAdminSekolah_(rekod) {
   return String((rekod && rekod.kataLaluanAdmin) || '').trim();
 }
-/* Tindakan Master Admin sekolah: kata laluan admin sekolah sahaja,
-   tanpa log masuk Gmail. Pemilik juga dibenarkan dengan kata laluan
-   pemilik (data.kataLaluanPemilik lawan tab KEY A2), tanpa emel.
-   Pulang 'MASTER' atau 'PEMILIK'. */
-/* Pemilik yang log masuk Gmail (emel pemilik disahkan pelayan) tidak
-   perlu masukkan kata laluan pemilik lagi pada link sekolah. */
-function pemilikGmail_(data) {
-  // Jika token sesi dihantar, keputusan pemilik dibuat dari sesi
-  // itu SAHAJA. Token sesi Gmail biasa tidak boleh jatuh ke
-  // semakan token Google lama yang mungkin akaun pemilik.
-  if (data.tokenSesi) {
-    const sesi = sahkanSesi_(data, data.kod);
-    return !!(sesi && sesi.emel === EMEL_PEMILIK);
-  }
-  if (!data.idToken && !data.accessToken) return false;
-  try { return sahkanAkaunGoogle_(data).emel === EMEL_PEMILIK; }
-  catch (e) { return false; }
-}
+/* Tindakan Master Admin sekolah pada link sekolah: kata laluan
+   admin sekolah sahaja, tanpa log masuk Gmail dan tanpa kata
+   laluan pemilik (v3.9). Pulang 'MASTER'. Tindakan pemilik hanya
+   melalui panel pemilik dengan kata laluan pemilik. */
 function pastikanMasterAtauPemilik_(data, rekod) {
-  if (pemilikGmail_(data)) return 'PEMILIK';
-  if (data.kataLaluanPemilik !== undefined && String(data.kataLaluanPemilik) !== '') {
-    pastikanPemilik_({ kataLaluan: data.kataLaluanPemilik });
-    return 'PEMILIK';
-  }
   if (!kataLaluanAdminSekolah_(rekod) ||
       String(data.kataLaluanAdmin || '') !== kataLaluanAdminSekolah_(rekod))
     throw 'Kata laluan admin sekolah salah. Sila cuba semula.';
@@ -394,32 +375,20 @@ function rekodWajib_(kod) {
   if (!rekod) throw 'Link sekolah ini tidak berdaftar. Sila hubungi pemilik app.';
   return rekod;
 }
-/* Rekod + kebenaran tindakan master: pemilik (kata laluan pemilik)
-   tanpa sekatan lesen tamat/sekat — kod sekolah mesti berdaftar
-   sahaja. Master Admin kata laluan admin kekal tertakluk lesen
-   hidup. Pulang { rekod, lesen, peranan }. */
+/* Rekod + kebenaran tindakan master sekolah: kata laluan admin
+   sekolah sahaja, tertakluk lesen hidup. Pulang
+   { rekod, lesen, peranan: 'MASTER' }. */
 function pastikanRekodMasterAtauPemilik_(data, kod) {
   const rekod = rekodWajib_(kod);
-  if (pemilikGmail_(data))
-    return { rekod, lesen: statusLesen_(rekod), peranan: 'PEMILIK' };
-  if (data.kataLaluanPemilik !== undefined && String(data.kataLaluanPemilik) !== '') {
-    pastikanPemilik_({ kataLaluan: data.kataLaluanPemilik });
-    return { rekod, lesen: statusLesen_(rekod), peranan: 'PEMILIK' };
-  }
   const { lesen } = pastikanLesenHidup_(kod);
   const peranan = pastikanMasterAtauPemilik_(data, rekod);
   return { rekod, lesen, peranan };
 }
 /* Akses data sekolah (ambil jadual terkini / kira relief): sesi
-   master dengan kata laluan admin tanpa Gmail, pemilik dengan kata
-   laluan pemilik (tanpa sekatan lesen), atau pengguna AKTIF log
-   masuk Gmail. Master/pengguna tertakluk lesen hidup; pengguna
+   master dengan kata laluan admin tanpa Gmail, atau pengguna
+   AKTIF log masuk Gmail. Tertakluk lesen hidup; pengguna
    MENUNGGU/SEKAT ditolak. Pulang peranan. */
 function pastikanAksesSekolah_(data, rekod) {
-  if (data.kataLaluanPemilik !== undefined && String(data.kataLaluanPemilik) !== '') {
-    pastikanPemilik_({ kataLaluan: data.kataLaluanPemilik });
-    return 'PEMILIK';
-  }
   const lesen = statusLesen_(rekod);
   if (!lesen.hidup) throw lesen.mesej;
   if (data.kataLaluanAdmin !== undefined && String(data.kataLaluanAdmin) !== '') {
@@ -529,13 +498,11 @@ function tindakanLogMasuk_(data) {
   kunci.waitLock(20000);
   try {
     // Tukar akaun: token sesi akaun lama pada peranti ini
-    // dibatalkan dalam kunci sama sebelum sesi baharu dikeluarkan,
-    // walaupun akaun lama itu pemilik dan akaun baharu Gmail biasa.
+    // dibatalkan dalam kunci sama sebelum sesi baharu dikeluarkan.
     if (data.tokenSesiLama) batalSesiToken_(data.tokenSesiLama);
-    // Pemilik yang log masuk Gmail pada link sekolah terus AKTIF dan
-    // tidak dikira dalam 10 pengguna pertama sekolah itu.
-    if (peranan === 'PEMILIK')
-      return { emel, nama, status: 'AKTIF', peranan, lesen, ...ciptaSesi_(emel, kod, peranan) };
+    // Semua Gmail pengguna biasa pada link sekolah, termasuk Gmail
+    // pemilik app: daftar dan dikira dalam 10 pengguna pertama
+    // sama seperti guru lain (v3.9).
     let p = rekodPengguna_(emel);
     if (!p) {
       // 10 pengguna pertama sekolah ini terus AKTIF tanpa pengesahan;
@@ -565,17 +532,15 @@ function tindakanLogMasuk_(data) {
 }
 
 /* Buka link semula dengan token sesi peranti: terus masuk selagi
-   sesi sah, lesen hidup dan pengguna AKTIF. Pemilik sesi kekal
-   peranan PEMILIK dan tidak disekat lesen tamat (seperti kata
-   laluan pemilik). Pengguna SEKAT/MENUNGGU ditolak. */
+   sesi sah, lesen hidup dan pengguna AKTIF. Sesi lama berlabel
+   PEMILIK (sebelum v3.9) ditolak sahkanSesi_ dan terbatal.
+   Pengguna SEKAT/MENUNGGU ditolak. */
 function tindakanLogMasukSesi_(data) {
   const kod = String(data.kod || '').trim().toUpperCase();
   const rekod = rekodWajib_(kod);
   const sesi = sahkanSesi_(data, kod);
   if (!sesi) throw 'Sesi log masuk telah tamat. Sila log masuk semula.';
   const lesen = statusLesen_(rekod);
-  if (sesi.peranan === 'PEMILIK')
-    return { emel: sesi.emel, nama: '', status: 'AKTIF', peranan: 'PEMILIK', lesen };
   if (!lesen.hidup) throw lesen.mesej;
   const peranan = pastikanPenggunaAktif_(sesi.emel, rekod);
   const p = rekodPengguna_(sesi.emel);
@@ -590,10 +555,9 @@ function tindakanKeluarSesi_(data) {
 
 function tindakanProsesRoz_(data) {
   const kod = String(data.kod || '').trim().toUpperCase();
-  // Upload fail jadual: Master Admin (kata laluan admin, tanpa Gmail)
-  // tertakluk semakan nama sekolah + lesen hidup. Pemilik (kata
-  // laluan pemilik) boleh upload apa sahaja fail jadual tanpa sekatan nama
-  // dan lesen tamat/sekat — kod sekolah mesti berdaftar sahaja.
+  // Upload fail jadual: Master Admin sekolah (kata laluan admin,
+  // tanpa Gmail) sahaja, tertakluk semakan nama sekolah + lesen
+  // hidup. Tiada laluan pintas pemilik pada link sekolah (v3.9).
   const { rekod, lesen, peranan } = pastikanRekodMasterAtauPemilik_(data, kod);
   const namaFail = String(data.namaFail || 'jadual.roz');
   if (!/\.roz$/i.test(namaFail)) throw 'App ini terima fail jadual sahaja. Sila pilih fail jadual sekolah anda.';
@@ -606,7 +570,7 @@ function tindakanProsesRoz_(data) {
   const hasil = ReliefEngine.normalizeTimetable(huraiRoz(new Uint8Array(bait)));
   const namaRujukan = rekod.namaRujukan || rekod.nama;
   const namaBerbeza = !namaSekolahSama_(hasil.sekolah, namaRujukan);
-  if (namaBerbeza && peranan !== 'PEMILIK')
+  if (namaBerbeza)
     // Maklumkan nama tepat dalam fail jadual supaya Master Admin/pemilik
     // boleh set nama rujukan ikut fail jadual itu dan upload semula.
     throw {
@@ -634,16 +598,6 @@ function tindakanProsesRoz_(data) {
       rozTerkiniId: fail.getId(), rozTerkiniNama, rozTerkiniTarikh });
   } finally { kunci.releaseLock(); }
   const respons = { data: hasil, lesen, peranan, rozTerkiniNama, rozTerkiniTarikh };
-  if (namaBerbeza) {
-    // Pemilik tidak disekat, tetapi dimaklumkan nama berbeza supaya
-    // beliau sedar fail jadual terkini sekolah ini nama lain.
-    respons.namaRoz = hasil.sekolah || '';
-    respons.namaRujukanSemasa = namaRujukan;
-    respons.amaranNama = 'Amaran: nama sekolah dalam fail jadual ini ialah "' +
-      (hasil.sekolah || 'tidak dikenal pasti') + '", berbeza dengan nama rujukan ' +
-      'link ini "' + namaRujukan + '". Fail tetap diterima dan dijadikan fail jadual ' +
-      'terkini sekolah ini kerana anda pemilik.';
-  }
   return respons;
 }
 
@@ -679,8 +633,9 @@ function tindakanAmbilDataSekolah_(data) {
 /* ================== TINDAKAN MASTER ADMIN SEKOLAH ==================
    Sesiapa yang ada kata laluan admin sekolah ialah Master Admin
    sekolah itu — tanpa log masuk Gmail. Dia hanya kawal pengguna
-   sekolah pada link itu. Pemilik juga dibenarkan dengan kata
-   laluan pemilik (untuk sokongan). */
+   sekolah pada link itu. Pemilik app tidak campur pada link
+   sekolah; tindakan pemilik hanya panel pemilik + kata laluan
+   pemilik (v3.9). */
 function tindakanSenaraiPenggunaSekolah_(data) {
   const kod = String(data.kod || '').trim().toUpperCase();
   const { lesen, peranan } = pastikanRekodMasterAtauPemilik_(data, kod);
@@ -706,9 +661,7 @@ function tindakanStatusPenggunaSekolah_(data, status) {
 function tindakanTukarKataLaluanAdmin_(data) {
   const kod = String(data.kod || '').trim().toUpperCase();
   const rekod = rekodWajib_(kod);
-  if (data.kataLaluanPemilik !== undefined && String(data.kataLaluanPemilik) !== '')
-    pastikanPemilik_({ kataLaluan: data.kataLaluanPemilik });
-  else if (!statusLesen_(rekod).hidup) throw statusLesen_(rekod).mesej;
+  if (!statusLesen_(rekod).hidup) throw statusLesen_(rekod).mesej;
   else if (!kataLaluanAdminSekolah_(rekod) ||
       String(data.kataLaluanSemasa || '') !== kataLaluanAdminSekolah_(rekod))
     throw 'Kata laluan admin semasa salah. Sila cuba semula.';
@@ -727,8 +680,7 @@ function tindakanTetapkanNamaRujukan_(data) {
      linknya kepada nama sekolah lain dan upload fail jadual sekolah lain
      menggunakan lesen sekolahnya. */
   const kataPemilik = bacaKunci_().kataLaluanPemilik;
-  if (!pemilikGmail_(data) &&
-      (!kataPemilik || String(data.kataLaluanPemilik || '') !== kataPemilik))
+  if (!kataPemilik || String(data.kataLaluan || '') !== kataPemilik)
     throw 'Nama rujukan link ini hanya pemilik app boleh tetapkan. Sila hubungi pemilik app untuk betulkan nama rujukan sekolah anda.';
   const rekod = rekodSekolah_(kod);
   if (!rekod) throw 'Link sekolah ini tidak berdaftar. Sila hubungi pemilik app.';
@@ -738,15 +690,10 @@ function tindakanTetapkanNamaRujukan_(data) {
   return { kod, namaRujukan, peranan: 'PEMILIK', lesen: statusLesen_(rekodSekolah_(kod)) };
 }
 
-/* Logo/icon sekolah: Master Admin sekolah (kata laluan admin) atau
-   pemilik upload gambar logo pada link sekolah. Logo disimpan dalam
-   folder sekolah di Drive pemilik, dikongsi paparan sesiapa ada link
-   supaya gerbang, kepala surat, jadual dan cetakan semua sekolah itu
-   guna logo yang sama pada semua peranti. */
-/* Muat turun semula fail jadual terkini sekolah: Master Admin sekolah
-   itu (kata laluan admin), pemilik pada link sekolah (kata laluan
-   pemilik) atau pemilik dari panel pemilik (kataLaluan) sahaja.
-   Pengguna biasa tidak boleh — fail jadual ialah fail sekolah itu. */
+/* Muat turun semula fail jadual terkini sekolah: Master Admin
+   sekolah itu (kata laluan admin) atau pemilik dari panel pemilik
+   (kataLaluan) sahaja. Pengguna biasa tidak boleh — fail jadual
+   ialah fail sekolah itu. */
 function tindakanMuatTurunRoz_(data) {
   const kod = String(data.kod || '').trim().toUpperCase();
   const kataPemilik = bacaKunci_().kataLaluanPemilik;
@@ -768,9 +715,23 @@ function tindakanMuatTurunRoz_(data) {
   };
 }
 
+/* Logo/icon sekolah: Master Admin sekolah (kata laluan admin pada
+   link sekolah) atau pemilik dari panel pemilik (kataLaluan).
+   Logo disimpan dalam folder sekolah, dikongsi paparan sesiapa ada
+   link supaya gerbang, kepala surat, jadual dan cetakan sekolah
+   itu guna logo sama pada semua peranti. */
 function tindakanUploadLogo_(data) {
   const kod = String(data.kod || '').trim().toUpperCase();
-  const { rekod, peranan } = pastikanRekodMasterAtauPemilik_(data, kod);
+  const kataPemilik = bacaKunci_().kataLaluanPemilik;
+  const dariPanelPemilik = kataPemilik && String(data.kataLaluan || '') === kataPemilik;
+  let rekod, peranan;
+  if (dariPanelPemilik) {
+    rekod = rekodSekolah_(kod);
+    if (!rekod) throw 'Link sekolah ini tidak berdaftar. Sila hubungi pemilik app.';
+    peranan = 'PEMILIK';
+  } else {
+    ({ rekod, peranan } = pastikanRekodMasterAtauPemilik_(data, kod));
+  }
   const padan = String(data.logoDataUrl || '').match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
   if (!padan) throw 'Fail logo tidak sah. Sila pilih gambar PNG, JPG atau WebP.';
   if (padan[2].length > 1400000) throw 'Gambar logo terlalu besar. Sila pilih gambar yang lebih kecil.';

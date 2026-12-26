@@ -1000,6 +1000,7 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
  </div>
 </section>
 <section id="panelPemilik" hidden>
+ <input type="file" id="failLogoPemilik" accept="image/*" hidden>
  <div class="pemilik-kad">
   <h2>👑 Panel Pemilik — Jadual Ganti Pro</h2>
   <p class="bantu">Daftar sekolah (percuma sebulan pertama, kemudian RM30 setahun). Tiada Master Admin berdaftar — sesiapa yang ada kata laluan admin sekolah ialah Master Admin sekolah itu. Link sekolah bentuknya <b>…/jadual/KODSEKOLAH</b>.</p>
@@ -1017,7 +1018,7 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
    <label>Nama tepat dalam fail jadual<input id="daftarNamaRujukan" placeholder="SEKOLAH KEBANGSAAN SELAMA (K)" style="min-width:280px"></label>
    <button type="submit">Daftar (trial sebulan)</button>
   </form>
-  <p class="bantu" style="margin-top:10px">Nama tepat dalam fail jadual penting: upload hanya diterima jika nama sekolah dalam fail jadual sama dengan nama ini. Singkatan seperti SK / SEKOLAH KEBANGSAAN disamakan automatik. Jika nama tidak sama, app akan maklumkan nama tepat dalam fail jadual itu dan Master Admin boleh set nama rujukan ikut fail tersebut. Sekolah baharu dapat kata laluan admin default dari database — beri kata laluan itu kepada Master Admin sekolah; dia masuk dengan kata laluan itu sahaja, tanpa Gmail, untuk upload fail jadual dan sahkan pengguna. 10 pengguna pertama sekolah terus boleh guna; pengguna ke-11 dan seterusnya Master Admin sahkan.</p>
+  <p class="bantu" style="margin-top:10px">Nama tepat dalam fail jadual penting: upload hanya diterima jika nama sekolah dalam fail jadual sama dengan nama ini. Singkatan seperti SK / SEKOLAH KEBANGSAAN disamakan automatik. Jika nama tidak sama, app akan maklumkan nama tepat dalam fail jadual itu dan pemilik betulkan nama rujukan di panel pemilik ini. Sekolah baharu dapat kata laluan admin default dari database — beri kata laluan itu kepada Master Admin sekolah; dia masuk dengan kata laluan itu sahaja, tanpa Gmail, untuk upload fail jadual dan sahkan pengguna. 10 pengguna pertama sekolah terus boleh guna; pengguna ke-11 dan seterusnya Master Admin sahkan.</p>
  </div>
  <div class="pemilik-kad">
   <h2>🏫 Sekolah berdaftar</h2>
@@ -2130,14 +2131,13 @@ const KUNCI_SESI_META = 'jgp_sesi_meta_' + (KOD_SEKOLAH || 'umum');
 let tokenSesiSemasa = '';
 let metaSesiSemasa = null; // {emel, peranan, versi} identiti pemilik token
 let emelSemasa = '';
-/* Migrasi v3.8: token sesi lama (sebelum v3.8) tiada identiti akaun
-   tersimpan, jadi tidak dapat dibuktikan token itu milik akaun
-   yang pengguna sangka sedang log masuk. Kes sebenar: token sesi
-   pemilik lama melekat pada peranti, pengguna log masuk Gmail
-   biasa tetapi panel pemilik masih terpapar. Semua token warisan
-   tanpa meta v3.8 (semua sekolah pada peranti ini) dibuang dari
-   storan dan dibatalkan di pelayan; pengguna log masuk Gmail
-   sekali lagi dan sesi baharu terikat identiti akaun itu. */
+/* Migrasi v3.8/v3.9: token sesi lama tiada identiti akaun, dan
+   token sesi berlabel PEMILIK (sebelum v3.9 Gmail pemilik automatik
+   jadi pemilik pada link sekolah) tidak lagi sah — pemilik app
+   hanya melalui link pemilik + kata laluan pemilik. Semua token
+   warisan itu (semua sekolah pada peranti ini) dibuang dari storan
+   dan dibatalkan di pelayan; pengguna log masuk Gmail sekali lagi
+   sebagai pengguna biasa. Sesi PENGGUNA v3.8 kekal sah. */
 const tokenWarisanSesi = [];
 try {
   for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -2146,7 +2146,7 @@ try {
     const kodToken = k.slice('jgp_sesi_'.length);
     let meta = null;
     try { meta = JSON.parse(localStorage.getItem('jgp_sesi_meta_' + kodToken) || 'null'); } catch {}
-    if (!meta || meta.versi !== 38 || !meta.emel || !meta.peranan) {
+    if (!meta || (meta.versi !== 38 && meta.versi !== 39) || !meta.emel || meta.peranan !== 'PENGGUNA') {
       tokenWarisanSesi.push({ tokenSesi: localStorage.getItem(k), kod: kodToken === 'umum' ? '' : kodToken });
       localStorage.removeItem(k);
       localStorage.removeItem('jgp_sesi_meta_' + kodToken);
@@ -2155,7 +2155,7 @@ try {
   tokenSesiSemasa = localStorage.getItem(KUNCI_SESI) || '';
   if (tokenSesiSemasa) {
     try { metaSesiSemasa = JSON.parse(localStorage.getItem(KUNCI_SESI_META) || 'null'); } catch {}
-    if (!metaSesiSemasa || metaSesiSemasa.versi !== 38) { tokenSesiSemasa = ''; metaSesiSemasa = null; }
+    if (!metaSesiSemasa || (metaSesiSemasa.versi !== 38 && metaSesiSemasa.versi !== 39) || metaSesiSemasa.peranan !== 'PENGGUNA') { tokenSesiSemasa = ''; metaSesiSemasa = null; }
   }
 } catch {}
 async function batalTokenWarisanSesi() {
@@ -2168,7 +2168,7 @@ function simpanTokenSesi(j) {
   if (j && j.tokenSesi) {
     tokenSesiSemasa = j.tokenSesi;
     metaSesiSemasa = { emel: String(j.emel || '').toLowerCase(),
-      peranan: j.peranan === 'PEMILIK' ? 'PEMILIK' : 'PENGGUNA', versi: 38 };
+      peranan: 'PENGGUNA', versi: 39 };
     emelSemasa = metaSesiSemasa.emel;
     try {
       localStorage.setItem(KUNCI_SESI, tokenSesiSemasa);
@@ -2187,7 +2187,7 @@ function kemasKiniButangKeluar() {
   if (b) b.hidden = !tokenSesiSemasa;
 }
 let lesenSemasa = null;
-let perananSemasa = 'PENGGUNA'; // PEMILIK | MASTER | PENGGUNA
+let perananSemasa = 'PENGGUNA'; // MASTER | PENGGUNA (PEMILIK hanya panel pemilik)
 let panelMasterDibenarkan = false; // hanya pengesahan page semasa
 let turutanAuth = 0; // halang sesi lama menimpa log masuk semasa
 let kataLaluanPemilikSemasa = '';
@@ -2255,7 +2255,7 @@ function tunjukBannerLesen(lesen) {
     b.hidden = false;
   } else b.hidden = true;
 }
-function bolehUploadRoz() { return perananSemasa === 'MASTER' || perananSemasa === 'PEMILIK'; }
+function bolehUploadRoz() { return perananSemasa === 'MASTER'; }
 function bersihkanSesiMaster() {
   panelMasterDibenarkan = false;
   kataLaluanMasterSemasa = '';
@@ -2274,8 +2274,7 @@ function bersihkanSesiMaster() {
 function kemasKiniPanelMaster() {
   const panel = $('panelMaster');
   if (!panel) return;
-  const tunjuk = panelMasterDibenarkan &&
-    (perananSemasa === 'MASTER' || perananSemasa === 'PEMILIK');
+  const tunjuk = panelMasterDibenarkan && perananSemasa === 'MASTER';
   document.body.classList.toggle('panel-master-dibenarkan', tunjuk);
   panel.hidden = !tunjuk;
   panel.style.display = tunjuk ? 'block' : 'none';
@@ -2283,26 +2282,17 @@ function kemasKiniPanelMaster() {
 }
 function bukaApp(lesen, peranan, emel) {
   lesenSemasa = lesen;
-  perananSemasa = ['MASTER', 'PEMILIK'].includes(peranan) ? peranan : 'PENGGUNA';
+  // Pada link sekolah peranan hanya MASTER (kata laluan admin dalam
+  // page semasa) atau PENGGUNA. Respons PEMILIK dari pelayan lama
+  // diturunkan jadi PENGGUNA — pemilik app hanya panel pemilik
+  // dengan kata laluan pemilik, tiada Gmail automatik jadi pemilik.
+  perananSemasa = peranan === 'MASTER' ? 'MASTER' : 'PENGGUNA';
   if (emel !== undefined) emelSemasa = String(emel || '').toLowerCase();
-  // MASTER hanya sah jika kata laluan dimasukkan dan disahkan dalam
-  // page semasa (masukModMaster set bendera dahulu). PEMILIK hanya
-  // sah jika kata laluan pemilik dimasukkan dalam page semasa ATAU
-  // identiti token sesi (meta) sepadan emel semasa yang disahkan
-  // pelayan dan meta itu sendiri peranan PEMILIK. Respons yang kata
-  // PEMILIK/MASTER tanpa bukti itu diturunkan jadi PENGGUNA dan
-  // panel tidak dipaparkan — Gmail biasa tidak sekali-kali jadi
-  // pemilik kerana sesi akaun lain melekat pada peranti.
-  const pemilikSah = perananSemasa === 'PEMILIK' && (!!kataLaluanMasterSemasa ||
-    (!!tokenSesiSemasa && !!metaSesiSemasa && metaSesiSemasa.peranan === 'PEMILIK' &&
-     !!emelSemasa && metaSesiSemasa.emel === emelSemasa));
-  if (perananSemasa === 'PEMILIK' && !pemilikSah) perananSemasa = 'PENGGUNA';
-  if (pemilikSah) panelMasterDibenarkan = true;
-  else if (perananSemasa !== 'MASTER' || !kataLaluanMasterSemasa) panelMasterDibenarkan = false;
+  if (perananSemasa !== 'MASTER' || !kataLaluanMasterSemasa) panelMasterDibenarkan = false;
   document.body.classList.remove('berkunci');
   $('gerbang').hidden = true;
   tunjukBannerLesen(lesen);
-  // Kotak upload fail jadual hanya untuk Master Admin sekolah / pemilik.
+  // Kotak upload fail jadual hanya untuk Master Admin sekolah.
   $('kotakUpload').style.display = bolehUploadRoz() ? '' : 'none';
   $('langkah1Tajuk').innerHTML = bolehUploadRoz()
     ? '<span class="no">⚙</span> Upload fail jadual (Master Admin)'
@@ -2313,18 +2303,17 @@ function bukaApp(lesen, peranan, emel) {
   if (perananSemasa === 'PENGGUNA') bersihkanSesiMaster();
   kemasKiniPanelMaster();
   if (panelMasterDibenarkan && $('panelMasterIntro')) {
-    $('panelMasterIntro').innerHTML = (perananSemasa === 'PEMILIK'
-      ? 'Anda pemilik app (masuk dengan Gmail pemilik atau kata laluan pemilik). '
-      : 'Anda Master Admin sekolah ini (masuk dengan kata laluan admin sekolah). ') +
+    $('panelMasterIntro').innerHTML =
+      'Anda Master Admin sekolah ini (masuk dengan kata laluan admin sekolah). ' +
       'Upload fail jadual terkini dalam <b>Data &amp; Tetapan</b>, upload logo/icon sekolah di bawah supaya logo itu dipakai pada gerbang, kepala surat, jadual dan cetakan semua pengguna sekolah ini, dan sahkan pengguna sekolah anda di bawah — 10 pengguna pertama terus boleh guna, pengguna ke-11 dan seterusnya perlu pengesahan anda. Pengguna yang disahkan terus guna jadual terkini tanpa upload sendiri.';
   }
   kemasKiniButangKeluar();
-  if (perananSemasa === 'MASTER' || perananSemasa === 'PEMILIK') {
+  if (perananSemasa === 'MASTER') {
     if (lesen && lesen.namaRujukan) $('namaRujukanMaster').value = lesen.namaRujukan;
-    // Nama rujukan hanya pemilik boleh tukar; Master Admin sekolah
-    // nampak nama itu sahaja (read-only), butang simpan disorok.
-    $('namaRujukanMaster').readOnly = perananSemasa !== 'PEMILIK';
-    $('btnSimpanNamaRujukan').hidden = perananSemasa !== 'PEMILIK';
+    // Nama rujukan hanya pemilik boleh tukar melalui panel pemilik;
+    // Master Admin sekolah nampak nama itu sahaja (read-only).
+    $('namaRujukanMaster').readOnly = true;
+    $('btnSimpanNamaRujukan').hidden = true;
     muatPanelMaster();
   }
 }
@@ -2352,11 +2341,9 @@ function kosongkanData(mesej) {
   tunjukStatus(mesej);
 }
 /* Medan pengesahan ikut sesi semasa: master kata laluan admin,
-   pemilik kata laluan pemilik, pengguna token Gmail. */
+   pengguna token sesi Gmail. */
 function medanAkses() {
   if (perananSemasa === 'MASTER') return { kataLaluanAdmin: kataLaluanMasterSemasa };
-  if (perananSemasa === 'PEMILIK' && kataLaluanMasterSemasa)
-    return { kataLaluanPemilik: kataLaluanMasterSemasa };
   if (tokenSesiSemasa) return { tokenSesi: tokenSesiSemasa };
   return { idToken: idTokenSemasa };
 }
@@ -2371,7 +2358,7 @@ async function muatDataSekolah() {
     if (j.peranan) {
       // Respons data tidak boleh naikkan pengguna biasa jadi master.
       if (j.peranan === 'PENGGUNA') { perananSemasa = 'PENGGUNA'; bersihkanSesiMaster(); }
-      else if (perananSemasa === j.peranan) { /* peranan master/pemilik sedia ada kekal */ }
+      else if (perananSemasa === j.peranan) { /* peranan master sedia ada kekal */ }
       kemasKiniPanelMaster();
     }
     if (j.adaRoz) { gunaDataSekolah(j); }
@@ -2396,8 +2383,10 @@ async function selepasLogMasukSekolah() {
     idTokenSemasa = ''; accessTokenSemasa = '';
     if (j.status === 'AKTIF') {
       simpanTokenSesi(j);
-      if ((j.peranan || 'PENGGUNA') === 'PENGGUNA') bersihkanSesiMaster();
-      bukaApp(j.lesen, j.peranan || 'PENGGUNA', j.emel || '');
+      bersihkanSesiMaster();
+      // Semua Gmail pengguna biasa pada link sekolah, termasuk
+      // Gmail pemilik app (v3.9).
+      bukaApp(j.lesen, 'PENGGUNA', j.emel || '');
       toast('✅ Selamat datang, ' + (j.nama || j.emel));
       muatDataSekolah();
     }
@@ -2410,8 +2399,9 @@ async function selepasLogMasukSekolah() {
 }
 
 /* Kata laluan admin sekolah: kunci Master Admin — tiada log masuk
-   Gmail untuk tindakan master (upload fail jadual, sahkan pengguna, set
-   nama rujukan). Pemilik pada link sekolah guna kata laluan pemilik. */
+   Gmail untuk tindakan master (upload fail jadual, sahkan
+   pengguna). Kata laluan pemilik tidak diterima pada link sekolah;
+   pemilik hanya panel pemilik. */
 let kataLaluanMasterSemasa = '';
 // Sesi master lama TIDAK dipulihkan automatik bila page dibuka atau
 // refresh. Master Admin mesti tekan butang Master Admin dan masukkan
@@ -2422,7 +2412,7 @@ try {
   sessionStorage.removeItem('jgp_peranan_master');
 } catch {}
 async function mintaKataLaluanMaster() {
-  const tajuk = perananSemasa === 'PEMILIK' ? 'Kata laluan pemilik' : 'Kata laluan admin sekolah';
+  const tajuk = 'Kata laluan admin sekolah';
   const nilai = await modalMinta(tajuk,
     'Masukkan ' + tajuk.toLowerCase() + ' untuk teruskan. Ia hanya diminta sekali dalam sesi ini.', '', 'password');
   if (nilai === null || !String(nilai).trim()) throw new Error(tajuk + ' diperlukan untuk tindakan ini.');
@@ -2430,38 +2420,25 @@ async function mintaKataLaluanMaster() {
   return kataLaluanMasterSemasa;
 }
 async function apiMaster(tindakan, data = {}) {
-  if (!panelMasterDibenarkan || (perananSemasa !== 'MASTER' && perananSemasa !== 'PEMILIK'))
-    throw new Error('Tindakan ini hanya untuk Master Admin sekolah atau pemilik app.');
-  // Pemilik yang log masuk Gmail tidak diminta kata laluan lagi —
-  // pelayan sahkan emel pemilik dari token log masuk.
-  if (perananSemasa === 'PEMILIK' && tokenSesiSemasa && !kataLaluanMasterSemasa)
-    return api(tindakan, { kod: KOD_SEKOLAH, tokenSesi: tokenSesiSemasa, ...data });
-  if (perananSemasa === 'PEMILIK' && idTokenSemasa && !kataLaluanMasterSemasa)
-    return api(tindakan, { kod: KOD_SEKOLAH, idToken: idTokenSemasa, ...data });
+  if (!panelMasterDibenarkan || perananSemasa !== 'MASTER')
+    throw new Error('Tindakan ini hanya untuk Master Admin sekolah.');
   if (!kataLaluanMasterSemasa) await mintaKataLaluanMaster();
-  const medan = perananSemasa === 'PEMILIK'
-    ? { kataLaluanPemilik: kataLaluanMasterSemasa }
-    : { kataLaluanAdmin: kataLaluanMasterSemasa };
   try {
-    return await api(tindakan, { kod: KOD_SEKOLAH, ...medan, ...data });
+    return await api(tindakan, { kod: KOD_SEKOLAH, kataLaluanAdmin: kataLaluanMasterSemasa, ...data });
   } catch (err) {
-    if (/Kata laluan (admin|pemilik)/.test(err.message)) {
+    if (/Kata laluan admin/.test(err.message)) {
       kataLaluanMasterSemasa = '';
       try { sessionStorage.removeItem('jgp_kata_master'); } catch {}
       toast('❌ ' + err.message);
       await mintaKataLaluanMaster();
-      const medan2 = perananSemasa === 'PEMILIK'
-        ? { kataLaluanPemilik: kataLaluanMasterSemasa }
-        : { kataLaluanAdmin: kataLaluanMasterSemasa };
-      return api(tindakan, { kod: KOD_SEKOLAH, ...medan2, ...data });
+      return api(tindakan, { kod: KOD_SEKOLAH, kataLaluanAdmin: kataLaluanMasterSemasa, ...data });
     }
     throw err;
   }
 }
 /* Masuk mod Master Admin dari gerbang: kata laluan admin sekolah
-   atau kata laluan pemilik, tanpa Gmail. Pelayan pulang peranan
-   MASTER atau PEMILIK; sesi pemilik nampak panel master + upload
-   dan boleh upload apa sahaja fail jadual tanpa sekatan. */
+   sahaja, tanpa Gmail. Kata laluan pemilik tidak diterima di sini
+   — pemilik app hanya panel pemilik (v3.9). */
 async function masukModMaster() {
   const turutan = ++turutanAuth;
   try {
@@ -2470,28 +2447,12 @@ async function masukModMaster() {
     if (nilai === null || !String(nilai).trim()) return;
     kataLaluanMasterSemasa = String(nilai).trim();
     mesejGerbang('Sedang menyemak kata laluan…');
-    let j;
-    try {
-      j = await api('senaraiPenggunaSekolah',
-        { kod: KOD_SEKOLAH, kataLaluanAdmin: kataLaluanMasterSemasa });
-    } catch (errAdmin) {
-      // Bukan kata laluan admin (atau lesen tamat): cuba kata laluan pemilik.
-      try {
-        j = await api('senaraiPenggunaSekolah',
-          { kod: KOD_SEKOLAH, kataLaluanPemilik: kataLaluanMasterSemasa });
-      } catch (errPemilik) {
-        // Master Admin pada sekolah lesen tamat/sekat: mesej lesen
-        // lebih jelas. Selain itu kata laluan memang salah — mesej
-        // umum kerana modal terima kata laluan admin atau pemilik.
-        throw /telah tamat|disekat/.test(errAdmin.message)
-          ? errAdmin : new Error('Kata laluan salah. Sila cuba semula.');
-      }
-    }
+    const j = await api('senaraiPenggunaSekolah',
+      { kod: KOD_SEKOLAH, kataLaluanAdmin: kataLaluanMasterSemasa });
     if (turutan !== turutanAuth) return;
-    const peranan = j.peranan === 'PEMILIK' ? 'PEMILIK' : 'MASTER';
     panelMasterDibenarkan = true;
-    bukaApp(j.lesen || lesenSemasa, peranan);
-    toast(peranan === 'PEMILIK' ? '👑 Selamat datang, pemilik app' : '👑 Selamat datang, Master Admin sekolah');
+    bukaApp(j.lesen || lesenSemasa, 'MASTER');
+    toast('👑 Selamat datang, Master Admin sekolah');
     muatDataSekolah();
   } catch (err) {
     bersihkanSesiMaster(); kemasKiniPanelMaster();
@@ -2513,16 +2474,6 @@ $('btnKeluarMaster').onclick = async () => {
   if (token) { try { await api('keluarSesi', { tokenSesi: token, kod: KOD_SEKOLAH }); } catch {} }
   location.reload();
 };
-$('btnSimpanNamaRujukan').onclick = async () => {
-  try {
-    const namaRujukan = $('namaRujukanMaster').value.trim();
-    if (!namaRujukan) { toast('❌ Nama rujukan wajib diisi.'); return; }
-    const j = await apiMaster('tetapkanNamaRujukan', { namaRujukan });
-    if (j.lesen) lesenSemasa = j.lesen;
-    $('namaRujukanMaster').value = j.namaRujukan;
-    toast('✅ Nama rujukan link ini telah ditetapkan: ' + j.namaRujukan);
-  } catch (err) { toast('❌ ' + err.message); }
-};
 
 /* ================== PANEL MASTER ADMIN SEKOLAH ================== */
 async function muatPanelMaster() {
@@ -2531,7 +2482,7 @@ async function muatPanelMaster() {
   try {
     const j = await apiMaster('senaraiPenggunaSekolah');
     if (turutan !== turutanAuth || !panelMasterDibenarkan ||
-        (perananSemasa !== 'MASTER' && perananSemasa !== 'PEMILIK')) return;
+        perananSemasa !== 'MASTER') return;
     lukisSenaraiPenggunaMaster(j.pengguna || []);
     $('masterMesej').textContent = '';
   } catch (err) { $('masterMesej').textContent = '❌ ' + err.message; }
@@ -2585,9 +2536,7 @@ $('btnTukarKataAdmin').onclick = async () => {
       kataLaluanSemasa: kataLaluanMasterSemasa,
       kataLaluanBaharu: String(baharu).trim(),
     });
-    if (perananSemasa === 'MASTER') {
-      kataLaluanMasterSemasa = String(baharu).trim();
-        }
+    kataLaluanMasterSemasa = String(baharu).trim();
     toast('🔑 Kata laluan admin sekolah telah ditukar');
   } catch (err) { toast('❌ ' + err.message); }
 };
@@ -2741,25 +2690,9 @@ async function mulaGerbang() {
     if (j.lesen.logoUrl) pakaiLogoSekolah(j.lesen.logoUrl);
     if (!j.lesen.hidup) {
       if (j.lesen.keadaan === 'TAMAT' || j.lesen.keadaan === 'TIDAK_DAFTAR') tunjukPanelBayaran(j.lesen);
-      // Lesen tamat/sekat: Master Admin disekat, tetapi pemilik tetap
-      // boleh masuk dengan kata laluan pemilik dan upload fail jadual.
-      if (j.lesen.keadaan === 'TAMAT' || j.lesen.keadaan === 'SEKAT')
-        $('gerbangMaster').hidden = false;
+      // Lesen tamat/sekat: tiada laluan masuk pada link sekolah.
+      // Pemilik urus lesen melalui panel pemilik sahaja (v3.9).
       mesejGerbang(j.lesen.mesej, true);
-      if ($('gerbangMaster').hidden) return;
-      // Cuba pulih sesi peranti pemilik; jika tiada, kekal di gerbang.
-      if (tokenSesiSemasa) {
-        try {
-          const js = await api('logMasukSesi', { tokenSesi: tokenSesiSemasa, kod: KOD_SEKOLAH });
-          if (js.peranan === 'PEMILIK' && metaSesiSemasa &&
-              metaSesiSemasa.peranan === 'PEMILIK' &&
-              String(js.emel || '').toLowerCase() === metaSesiSemasa.emel) {
-            bukaApp(js.lesen || j.lesen, 'PEMILIK', js.emel); muatDataSekolah(); return;
-          }
-          { const t = tokenSesiSemasa; padamTokenSesi();
-            if (t) { try { await api('keluarSesi', { tokenSesi: t, kod: KOD_SEKOLAH }); } catch {} } }
-        } catch { padamTokenSesi(); }
-      }
       return;
     }
     if (j.lesen.hampirTamat) tunjukPanelBayaran(j.lesen);
@@ -2781,8 +2714,8 @@ async function mulaGerbang() {
         const js = await api('logMasukSesi', { tokenSesi: tokenSesiSemasa, kod: KOD_SEKOLAH });
         if (turutan !== turutanAuth) return;
         if (js.status === 'AKTIF') {
-          const perananSesi = js.peranan === 'PEMILIK' ? 'PEMILIK' : 'PENGGUNA';
-          if (!metaSesiSemasa ||
+          const perananSesi = 'PENGGUNA';
+          if (!metaSesiSemasa || js.peranan !== 'PENGGUNA' ||
               String(js.emel || '').toLowerCase() !== metaSesiSemasa.emel ||
               perananSesi !== metaSesiSemasa.peranan) {
             const t = tokenSesiSemasa; padamTokenSesi();
@@ -2826,46 +2759,19 @@ async function prosesFailRoz(buf, namaFail) {
     // Nama sekolah dalam fail tidak sama dengan nama rujukan link:
     // maklumkan nama tepat dalam fail jadual dan tawarkan set nama rujukan
     // ikut fail jadual itu terus, kemudian upload semula fail yang sama.
-    if (perananSemasa !== 'PEMILIK') {
-      // Master Admin sekolah tidak boleh tukar nama rujukan sendiri
-      // (elak upload fail jadual sekolah lain guna lesen sekolah ini).
-      await modalMinta('Nama sekolah dalam fail tidak sama',
-        'Nama sekolah dalam fail jadual ini:\n' + err.namaRoz +
-        '\n\nNama rujukan link sekolah ini sekarang:\n' + (err.namaRujukanSemasa || '—') +
-        '\n\nFail jadual hanya diterima jika nama sekolah di dalamnya sama ' +
-        'dengan nama rujukan link ini. Jika nama rujukan ini salah, sila ' +
-        'hubungi pemilik app untuk betulkan — hanya pemilik app boleh ' +
-        'tukar nama rujukan.',
-        undefined, undefined, 'Faham');
-      throw err;
-    }
-    const setuju = await modalMinta('Nama sekolah dalam fail tidak sama',
+    await modalMinta('Nama sekolah dalam fail tidak sama',
       'Nama sekolah dalam fail jadual ini:\n' + err.namaRoz +
       '\n\nNama rujukan link sekolah ini sekarang:\n' + (err.namaRujukanSemasa || '—') +
-      '\n\nJika fail ini memang sekolah anda, tekan "Guna Nama Dalam Fail Ini" ' +
-      'untuk set nama rujukan link ini kepada nama tepat dalam fail jadual tersebut, ' +
-      'kemudian upload semula fail yang sama.',
-      undefined, undefined, 'Guna Nama Dalam Fail Ini');
-    if (!setuju) throw err;
-    const jr = await apiMaster('tetapkanNamaRujukan', { namaRujukan: err.namaRoz });
-    if (jr.lesen) lesenSemasa = jr.lesen;
-    if ($('namaRujukanMaster')) $('namaRujukanMaster').value = jr.namaRujukan;
-    tunjukStatus('✅ Nama rujukan link ini telah ditetapkan kepada "' + jr.namaRujukan +
-      '". Sila upload semula fail jadual yang sama sekarang.');
-    toast('✅ Nama rujukan ditetapkan — sila upload semula fail jadual yang sama');
-    return;
+      '\n\nFail jadual hanya diterima jika nama sekolah di dalamnya sama ' +
+      'dengan nama rujukan link ini. Jika nama rujukan ini salah, sila ' +
+      'hubungi pemilik app untuk betulkan melalui panel pemilik — hanya ' +
+      'pemilik app boleh tukar nama rujukan.',
+      undefined, undefined, 'Faham');
+    throw err;
   }
   // Respons upload tidak ubah peranan/panel; pengesahan semasa kekal.
   gunaDataSekolah(j);
   toast('✅ Jadual terkini berjaya dimuatkan untuk semua pengguna sekolah');
-  if (j.amaranNama) {
-    // Pemilik upload nama berbeza: tidak disekat, tetapi dimaklumkan
-    // jelas nama dalam fail jadual berbanding nama rujukan link ini.
-    await modalMinta('⚠️ Amaran nama sekolah dalam fail',
-      j.amaranNama + '\n\nNama dalam fail: ' + (j.namaRoz || '—') +
-      '\nNama rujukan link ini: ' + (j.namaRujukanSemasa || '—'),
-      undefined, undefined, 'Faham');
-  }
 }
 
 /* Kira relief di pelayan: baris relief + calon guru ganti setiap baris. */
@@ -2945,6 +2851,7 @@ function lukisSenaraiSekolah(senarai) {
       '<td>' + tagStatus(x.status) + '</td>' +
       '<td><button class="kedua" data-salin="' + esc(x.kod) + '">📋 Salin link</button>' +
       '<button class="kedua" data-tukar-rujukan="' + esc(x.kod) + '" data-nama-rujukan="' + esc(x.namaRujukan || '') + '">🏷️ Nama Rujukan</button>' +
+      '<button class="kedua" data-upload-logo="' + esc(x.kod) + '">🖼️ Upload Logo</button>' +
       (x.rozTerkiniNama ? '<button class="kedua" data-muat-turun-roz="' + esc(x.kod) + '">⬇️ Muat Turun Fail</button>' : '') +
       '<button data-lanjut="' + esc(x.kod) + '">➕ Lanjut 1 tahun</button>' +
       (String(x.status).toUpperCase() === 'SEKAT'
@@ -3035,12 +2942,45 @@ $('panelPemilik').addEventListener('click', async e => {
       await apiPemilik('kemasKiniSekolah', { kod: b.dataset.tukarRujukan, namaRujukan: String(namaBaharu).trim() });
       toast('🏷️ Nama rujukan sekolah dikemas kini'); muatPanelPemilik();
     }
+    else if (b.dataset.uploadLogo) {
+      kodLogoPemilik = b.dataset.uploadLogo;
+      $('failLogoPemilik').click();
+    }
     else if (b.dataset.muatTurunRoz) { toast('⏳ Sedang menyediakan fail jadual…'); simpanFailRoz(await apiPemilik('muatTurunRoz', { kod: b.dataset.muatTurunRoz })); toast('✅ Fail jadual dimuat turun'); }
     else if (b.dataset.lanjut) { const j = await apiPemilik('lanjutExpired', { kod: b.dataset.lanjut, bulan: 12 }); toast('✅ Tempoh dilanjutkan hingga ' + fmtTarikh(j.lesen.tarikhTamat)); muatPanelPemilik(); }
     else if (b.dataset.sekat) { await apiPemilik('sekatSekolah', { kod: b.dataset.sekat, sekat: true }); toast('🔒 Sekolah disekat'); muatPanelPemilik(); }
     else if (b.dataset.nyahsekat) { await apiPemilik('sekatSekolah', { kod: b.dataset.nyahsekat, sekat: false }); toast('🔓 Sekatan dibuka'); muatPanelPemilik(); }
     else if (b.dataset.lulus) { await apiPemilik('lulusPengguna', { emel: b.dataset.lulus }); toast('✔ Pengguna diluluskan'); muatPanelPemilik(); }
     else if (b.dataset.sekatPengguna) { await apiPemilik('sekatPengguna', { emel: b.dataset.sekatPengguna }); toast('🔒 Pengguna disekat'); muatPanelPemilik(); }
+  } catch (err) { toast('❌ ' + err.message); }
+});
+let kodLogoPemilik = '';
+$('failLogoPemilik').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f || !kodLogoPemilik) return;
+  try {
+    const dataUrl = await new Promise((selesai, gagal) => {
+      const r = new FileReader();
+      r.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          const m = 512, sk = Math.min(1, m / Math.max(im.width, im.height));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(im.width * sk));
+          c.height = Math.max(1, Math.round(im.height * sk));
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          selesai(c.toDataURL('image/png'));
+        };
+        im.onerror = gagal;
+        im.src = r.result;
+      };
+      r.onerror = gagal;
+      r.readAsDataURL(f);
+    });
+    toast('🖼️ Sedang upload logo sekolah ' + kodLogoPemilik + '…');
+    await apiPemilik('uploadLogo', { kod: kodLogoPemilik, logoDataUrl: dataUrl });
+    toast('✅ Logo sekolah ' + kodLogoPemilik + ' disimpan');
+    muatPanelPemilik();
   } catch (err) { toast('❌ ' + err.message); }
 });
 /* Tab lain tukar akaun / keluar: token dalam storan berubah.

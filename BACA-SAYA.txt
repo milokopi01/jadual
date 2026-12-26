@@ -1,3 +1,19 @@
+v3.9: Gmail pemilik tidak lagi automatik jadi pemilik app
+pada link sekolah. Semua Gmail termasuk Gmail pemilik ialah
+pengguna biasa ikut status pengguna sekolah dan dikira dalam
+10 pengguna pertama. Panel Master Admin sekolah hanya kata
+laluan admin sekolah dalam page semasa; kata laluan pemilik
+tidak diterima pada link sekolah. Pemilik app hanya buka
+melalui link pemilik dan log masuk kata laluan pemilik dalam
+database; Gmail pada link pemilik tidak beri panel pemilik
+automatik. Panel pemilik kini ada butang Upload Logo setiap
+sekolah dan nama rujukan kekal diurus di panel pemilik.
+Sesi lama berlabel PEMILIK dibersihkan dari peranti dan
+dibatalkan di pelayan; pengguna log masuk Gmail sekali lagi
+sebagai pengguna biasa. Code.gs berubah: backend WAJIB deploy
+semula New version, URL Web App kekal sama. Nilai kata laluan
+dalam database tidak diubah.
+
 v3.8: sesi pemilik lama tidak terbawa ke Gmail biasa —
 token sesi kini terikat identiti akaun (emel + peranan) pada
 peranti. Token sesi lama sebelum v3.8 yang tiada identiti
