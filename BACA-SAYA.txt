@@ -1,3 +1,12 @@
+v2.7: semua page mesra telefon — grid relief kad padat boleh
+dibaca dengan tatal melintang, nama guru dan kepala waktu
+melekat, arahan pendek berbalut kemas, kawalan saiz grid kecil,
+bar bawah Relief | Jadual | Tetapan penuh tidak terpotong.
+Gerbang, jadual, tetapan, panel master/pemilik, modal, tiket,
+WhatsApp dan statistik diaudit telefon: tiada limpahan
+melintang, butang besar mesra jari. Komputer kekal, fungsi
+tidak berubah, Code.gs tidak diubah.
+
 v2.6: 10 akaun Gmail pertama setiap sekolah terus AKTIF tanpa
 pengesahan Master Admin; pengguna ke-11 dan seterusnya MENUNGGU
 pengesahan. Pengguna lama yang MENUNGGU dalam 10 pertama sekolahnya

@@ -596,6 +596,50 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
  .pemilik-kad:not(.buka)>*:not(h2),.master-kad:not(.buka)>*:not(h2){display:none!important}
  .toast{bottom:92px;width:calc(100% - 24px);text-align:center}
 }
+
+/* ===== v2.7 SEMUA PAGE MESRA TELEFON ===== */
+@media(max-width:700px){
+ html,body{overflow-x:hidden;max-width:100vw}
+ main{max-width:100vw;overflow-x:hidden}
+ .panel.aktif>*{min-width:0;max-width:100%}
+ .langkah{padding:16px 12px;min-width:0;max-width:100%}
+ .bantu,#arahanGrid{font-size:14px;line-height:1.5;overflow-wrap:anywhere;max-width:100%}
+ .petunjuk{gap:8px 12px;font-size:12.5px}.petunjuk i{width:15px;height:15px}
+ .ringkas{grid-template-columns:1fr 1fr;gap:8px}.ringkas div{padding:10px 6px;font-size:13px}.ringkas b{font-size:25px}
+ /* Bar bawah: tiga butang sama lebar, penuh dalam skrin */
+ .tab-bar{display:grid;grid-template-columns:repeat(3,1fr);left:8px;right:8px;width:calc(100% - 16px);box-sizing:border-box}
+ .tab-bar button{min-width:0;width:100%;white-space:nowrap;font-size:15px;padding:8px 2px;overflow:hidden;text-overflow:ellipsis}
+ /* Grid relief: kad padat boleh dibaca, tatal melintang, nama guru + kepala waktu melekat */
+ #hasil{padding:16px 8px}
+ .zoom-alat{flex-wrap:nowrap;gap:6px}
+ .zoom-alat button{min-height:44px;padding:6px 12px;font-size:14px;flex:none}
+ .zoom-alat small{display:none}
+ .grid-wrap{width:100%;max-width:100%;min-width:0;max-height:68dvh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:14px}
+ .grid{width:max-content;min-width:0;border-spacing:3px;font-size:13px}
+ .grid th{position:sticky;top:0;z-index:3;min-width:86px;width:86px;padding:8px 2px;font-size:15px}
+ .grid th:first-child{left:0;z-index:4;min-width:92px;width:92px}
+ .grid td{min-width:86px;width:86px;height:52px;padding:2px;font-size:12.5px;line-height:1.2}
+ .grid td.nama{position:sticky;left:0;z-index:2;min-width:92px;width:92px;max-width:92px;white-space:normal;overflow-wrap:anywhere;font-size:13px;padding:4px 6px}
+ .grid .kotak-relief{min-height:48px;padding:4px 30px 4px 3px}
+ .grid .pilih-slot{width:32px;height:32px;min-height:32px;padding:0;font-size:16px;right:2px;top:50%;transform:translateY(-50%)}
+ .grid .kls{font-size:12px;white-space:normal;overflow-wrap:anywhere}
+ .grid .masa-kad{font-size:8px}
+ .grid .subj{font-size:10px}.grid .lbl{font-size:9px}
+ /* Gerbang, panel master/pemilik, modal, tiket, statistik */
+ .gerbang-kad{max-width:calc(100vw - 20px);box-sizing:border-box}
+ .gerbang-cip{flex-wrap:wrap;justify-content:center}
+ .pemilik-kad,.master-kad{max-width:calc(100vw - 16px);box-sizing:border-box;overflow-wrap:anywhere}
+ .pemilik-kad table,.master-kad table{display:block;overflow-x:auto;max-width:100%}
+ dialog,.dlg-wa{max-width:calc(100vw - 20px);box-sizing:border-box}
+ .tiket-grid{grid-template-columns:1fr}
+ .tiket{overflow-wrap:anywhere}
+ .wp-grid{grid-template-columns:1fr}
+ .wp-item{flex-wrap:wrap}.wp-item input{width:100%}
+ #statHasil{overflow-x:auto;max-width:100%}
+ select,input[type=date],input[type=text],input[type=search]{max-width:100%}
+ .baris>button{max-width:100%;white-space:normal}
+ table{max-width:100%}
+}
 @media print{.tab-bar,.menu-tetapan,#btnJadualLagi{display:none!important}}
 </style>
 </head>
@@ -1411,30 +1455,31 @@ function lukisJadualLama(){
 }
 let slotAktif=null,jadualTarikh='';
 function lukisJadual(){ lukisJadualLama(); lukisGrid(); lukisTiket(); janaGambar(); simpanRekodSenyap(); lukisStat(); }
-let zoomGrid=null; // null = auto muat skrin
+let zoomGrid=null; // null = lalai (telefon: saiz semula jadi + tatal; komputer: muat skrin), 'muat' = muat semua
 function aturZoomGrid(){
   const t=$('grid'),wr=$('gridWrap'); if(!t||!wr) return;
-  if(zoomGrid===null){
+  const telefon=window.matchMedia('(max-width:700px)').matches;
+  if(zoomGrid===null&&telefon){ t.style.zoom=1; return; }
+  if(zoomGrid===null||zoomGrid==='muat'){
     t.style.zoom=1;
     const lebar=t.scrollWidth, ada=wr.clientWidth;
-    if(!ada||!lebar) return; // hidden tab: refit when it becomes visible
-    const desktop=window.matchMedia('(min-width:900px)').matches;
+    if(!ada||!lebar) return;
     let z=lebar>0?ada/lebar:1;
-    z=desktop?Math.min(1,Math.max(.35,z)):Math.min(1,Math.max(.45,z));
+    z=Math.min(1,Math.max(.3,z));
     t.style.zoom=z;
   } else t.style.zoom=zoomGrid;
 }
 function setZoom(z){zoomGrid=Math.min(2.2,Math.max(.3,z));aturZoomGrid();}
 // Auto-fit after every redraw, once layout and fonts settle, and whenever the grid becomes visible.
-function muatAuto(){ if(zoomGrid!==null) return; aturZoomGrid(); requestAnimationFrame(()=>{aturZoomGrid(); setTimeout(()=>{if(zoomGrid===null)aturZoomGrid();},300);}); }
-window.addEventListener('resize',()=>{if(zoomGrid===null) aturZoomGrid();});
+function muatAuto(){ if(zoomGrid!==null&&zoomGrid!=='muat') return; aturZoomGrid(); requestAnimationFrame(()=>{aturZoomGrid(); setTimeout(()=>{if(zoomGrid===null)aturZoomGrid();},300);}); }
+window.addEventListener('resize',()=>{if(zoomGrid===null||zoomGrid==='muat') aturZoomGrid();});
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(muatAuto);
-if(window.ResizeObserver) new ResizeObserver(()=>{if(zoomGrid===null) aturZoomGrid();}).observe($('gridWrap'));
+if(window.ResizeObserver) new ResizeObserver(()=>{if(zoomGrid===null||zoomGrid==='muat') aturZoomGrid();}).observe($('gridWrap'));
 (function(){
   const wr=$('gridWrap'),alat=$('zoomAlat');
   alat.addEventListener('click',e=>{const b=e.target.closest('[data-zoom]');if(!b)return;
     const kini=parseFloat($('grid').style.zoom)||1;
-    if(b.dataset.zoom==='muat'){zoomGrid=null;aturZoomGrid();}
+    if(b.dataset.zoom==='muat'){zoomGrid=window.matchMedia('(max-width:700px)').matches?'muat':null;aturZoomGrid();}
     else setZoom(kini*(b.dataset.zoom==='+'?1.15:1/1.15));});
   let cubit=null;
   const jarak=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -1487,7 +1532,9 @@ function lukisGrid(){
   zoomGrid=null; muatAuto();
   $('arahanGrid').innerHTML = slotAktif!==null
     ? `👉 Dipilih: <b>Waktu ${barisRelief[slotAktif].waktu} · ${barisRelief[slotAktif].kelas}</b>. Sekarang tekan petak <b>kuning atau kelabu berjalur</b> pada lajur yang sama.`
-    : 'Tekan kotak jadual guru tidak hadir untuk batalkan relief waktu itu (AJAR SENDIRI); tekan semula untuk perlukan relief. Tekan ↗ untuk pilih atau tukar guru ganti. Tekan ↗ pada kelas perlu relief, kemudian tekan petak kuning guru yang free. Kad biru boleh diseret ke petak kuning atau kelabu berjalur pada lajur yang sama. Pada telefon, boleh juga tekan kad biru kemudian tekan petak destinasi. Tekan kad biru yang dipilih sekali lagi untuk batal. Kad <span class="legenda-rakan">hijau 🤝</span> = relief diberi kepada rakan sekelas guru tidak hadir.';
+    : (window.matchMedia('(max-width:700px)').matches
+      ? 'Tekan <b>↗</b> pada kelas perlu relief, kemudian tekan petak <b>kuning</b> guru yang free. Tatal grid ke tepi untuk waktu lain. Kad <span class="legenda-rakan">hijau 🤝</span> = rakan sekelas guru tidak hadir.'
+      : 'Tekan kotak jadual guru tidak hadir untuk batalkan relief waktu itu (AJAR SENDIRI); tekan semula untuk perlukan relief. Tekan ↗ untuk pilih atau tukar guru ganti. Tekan ↗ pada kelas perlu relief, kemudian tekan petak kuning guru yang free. Kad biru boleh diseret ke petak kuning atau kelabu berjalur pada lajur yang sama. Pada telefon, boleh juga tekan kad biru kemudian tekan petak destinasi. Tekan kad biru yang dipilih sekali lagi untuk batal. Kad <span class="legenda-rakan">hijau 🤝</span> = relief diberi kepada rakan sekelas guru tidak hadir.');
 }
 function tukarKeperluan(g,w){
   const st=hariStatus();st[g] ||= {reason:'Tidak hadir'};
