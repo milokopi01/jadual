@@ -9,6 +9,11 @@
 // Pulihkan laluan asal selepas redirect 404.html (…/jadual/KODSEKOLAH).
 (function(){if(location.search.indexOf('?/')===0){var p=location.search.slice(2).split('&').map(function(s){return s.replace(/~and~/g,'&')});history.replaceState(null,'',location.pathname.replace(/\/$/,'')+'/'+p[0]+(p.length>1?'?'+p.slice(1).join('&'):'')+location.hash);}})();
 </script>
+<script>
+// v3.7: rekod sesi master lama tidak boleh hidup semula pada page
+// baharu, page cache lama atau page yang dipulihkan pelayar.
+try{for(const st of [sessionStorage,localStorage]){for(let i=st.length-1;i>=0;i--){const k=st.key(i);if(k&&/jgp_(kata|peranan)_master/i.test(k))st.removeItem(k);}}}catch(e){}
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sistem Relief Guru — Freeze &amp; Agihan Berfilter</title>
 <meta name="description" content="Pengurusan relief guru dengan freeze, status kehadiran, sekatan waktu dan agihan automatik berfilter.">
@@ -544,7 +549,9 @@ body.berkunci #bannerLesen,body.mod-pemilik #bannerLesen{display:none!important}
 #panelPemilik{max-width:1200px;margin:0 auto;padding:22px 18px 80px}
 #panelPemilik[hidden]{display:none}
 #panelMaster{max-width:1200px;margin:0 auto;padding:22px 18px 0}
-#panelMaster[hidden]{display:none}
+#panelMaster{display:none!important}
+body.panel-master-dibenarkan #panelMaster{display:block!important}
+#panelMaster[hidden]{display:none!important}
 body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
 .master-kad{background:#fff;border-radius:18px;padding:22px;margin-bottom:20px;box-shadow:0 2px 0 #e6dfcc;overflow-x:auto}
 .master-kad h2{margin:0 0 12px;font-size:22px}
@@ -971,10 +978,10 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
 </div>
 <div class="kaki">Sistem Relief Guru · Dibina untuk sekolah Malaysia</div>
 </main>
-<section id="panelMaster" hidden>
+<section id="panelMaster" hidden style="display:none" aria-hidden="true">
  <div class="master-kad">
   <h2>👑 Panel Master Admin Sekolah</h2>
-  <p class="bantu">Anda Master Admin sekolah ini (masuk dengan kata laluan admin sekolah). Upload fail jadual terkini dalam <b>Data &amp; Tetapan</b>, upload logo/icon sekolah di bawah supaya logo itu dipakai pada gerbang, kepala surat, jadual dan cetakan semua pengguna sekolah ini, dan sahkan pengguna sekolah anda di bawah — 10 pengguna pertama terus boleh guna, pengguna ke-11 dan seterusnya perlu pengesahan anda. Pengguna yang disahkan terus guna jadual terkini tanpa upload sendiri.</p>
+  <p class="bantu" id="panelMasterIntro">Anda Master Admin sekolah ini (masuk dengan kata laluan admin sekolah). Upload fail jadual terkini dalam <b>Data &amp; Tetapan</b>, upload logo/icon sekolah di bawah supaya logo itu dipakai pada gerbang, kepala surat, jadual dan cetakan semua pengguna sekolah ini, dan sahkan pengguna sekolah anda di bawah — 10 pengguna pertama terus boleh guna, pengguna ke-11 dan seterusnya perlu pengesahan anda. Pengguna yang disahkan terus guna jadual terkini tanpa upload sendiri.</p>
   <div class="baris">
    <button class="kedua" id="btnSegarMaster">↻ Segarkan senarai pengguna</button>
    <button class="kedua" id="btnMuatTurunRoz">⬇️ Muat Turun Fail Jadual Terkini</button>
@@ -1942,19 +1949,59 @@ async function bacaData(){
   });
   $('tarikh').addEventListener('change',lukisStat);
   if('serviceWorker' in navigator && location.protocol==='https:'){
-    // Versi baharu app: semak kemas kini setiap kali dibuka dan muat
-    // semula sekali sahaja bila versi baharu ambil alih, supaya
-    // pengguna tidak terperangkap pada paparan lama dari cache.
-    let dahMuatSemula = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (dahMuatSemula) return;
-      dahMuatSemula = true;
+    // v3.7 paksa kemas kini: semak SW tanpa cache HTTP setiap page
+    // dibuka/kembali aktif. Versi baharu ambil alih serta-merta dan
+    // page lama dimuat semula SEKALI bagi versi itu (pengawal dalam
+    // sessionStorage elak loop), supaya telefon tidak kekal kod lama
+    // yang mungkin paparkan panel master dari keadaan sesi lama.
+    let pendaftaranSW = null, semakanTerakhir = 0;
+    const muatSemulaSekali = versi => {
+      const kunci = 'jgp_sw_dimuat_' + (versi || 'baharu');
+      try {
+        const lepas = +sessionStorage.getItem(kunci) || 0;
+        // Versi SW tertentu dimuat semula sekali sahaja; isyarat
+        // umum (controller/bfcache) dibenarkan semula selepas 15 saat
+        // supaya kemas kini berikutnya dalam tab sama tidak tersekat,
+        // tetapi loop muat semula pantas tetap dihalang.
+        if (lepas && (String(versi).indexOf('jadual-ganti-pro-') === 0 || Date.now() - lepas < 15000)) return;
+        sessionStorage.setItem(kunci, String(Date.now()));
+      } catch(e) {}
       location.reload();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', () => muatSemulaSekali('controller'));
+    navigator.serviceWorker.addEventListener('message', e => {
+      if (e.data && e.data.jenis === 'JGP_VERSI_BAHARU') muatSemulaSekali(e.data.versi);
     });
-    navigator.serviceWorker.register('sw.js')
-      .then(reg => reg.update())
+    const semakKemasKini = paksa => {
+      const sekarang = Date.now();
+      if (!paksa && sekarang - semakanTerakhir < 30000) return;
+      semakanTerakhir = sekarang;
+      if (pendaftaranSW) pendaftaranSW.update().catch(()=>{});
+    };
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then(reg => { pendaftaranSW = reg; return reg.update(); })
       .catch(()=>{});
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') semakKemasKini(false);
+    });
   }
+  // bfcache di luar blok SW: page pulih tidak jalankan semula auth,
+  // jadi keadaan panel lama tidak boleh dipercayai pada mana-mana
+  // pelayar. Sembunyikan panel, bersihkan rekod master lama dan
+  // muat semula page (pengawal 15 saat elak loop).
+  window.addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    document.body.classList.remove('panel-master-dibenarkan');
+    const panel = document.getElementById('panelMaster');
+    if (panel) { panel.hidden = true; panel.style.display = 'none'; panel.setAttribute('aria-hidden','true'); }
+    try{for(const st of [sessionStorage,localStorage]){for(let i=st.length-1;i>=0;i--){const k=st.key(i);if(k&&/jgp_(kata|peranan)_master/i.test(k))st.removeItem(k);}}}catch(err){}
+    try {
+      const lepas = +sessionStorage.getItem('jgp_sw_dimuat_bfcache') || 0;
+      if (Date.now() - lepas < 15000) return;
+      sessionStorage.setItem('jgp_sw_dimuat_bfcache', String(Date.now()));
+    } catch(err) {}
+    location.reload();
+  });
 })();
 </script>
 
@@ -2099,6 +2146,7 @@ function kemasKiniButangKeluar() {
 }
 let lesenSemasa = null;
 let perananSemasa = 'PENGGUNA'; // PEMILIK | MASTER | PENGGUNA
+let panelMasterDibenarkan = false; // hanya pengesahan page semasa
 let turutanAuth = 0; // halang sesi lama menimpa log masuk semasa
 let kataLaluanPemilikSemasa = '';
 
@@ -2167,25 +2215,38 @@ function tunjukBannerLesen(lesen) {
 }
 function bolehUploadRoz() { return perananSemasa === 'MASTER' || perananSemasa === 'PEMILIK'; }
 function bersihkanSesiMaster() {
+  panelMasterDibenarkan = false;
   kataLaluanMasterSemasa = '';
   try {
-    sessionStorage.removeItem('jgp_kata_master');
-    sessionStorage.removeItem('jgp_peranan_master');
+    for (const st of [sessionStorage, localStorage]) {
+      for (let i = st.length - 1; i >= 0; i--) {
+        const k = st.key(i);
+        if (k && /jgp_(kata|peranan)_master/i.test(k)) st.removeItem(k);
+      }
+    }
   } catch {}
+  document.body.classList.remove('panel-master-dibenarkan');
   const panel = $('panelMaster');
   if (panel) { panel.hidden = true; panel.style.display = 'none'; panel.setAttribute('aria-hidden', 'true'); }
 }
 function kemasKiniPanelMaster() {
   const panel = $('panelMaster');
   if (!panel) return;
-  const tunjuk = perananSemasa === 'MASTER' || perananSemasa === 'PEMILIK';
+  const tunjuk = panelMasterDibenarkan &&
+    (perananSemasa === 'MASTER' || perananSemasa === 'PEMILIK');
+  document.body.classList.toggle('panel-master-dibenarkan', tunjuk);
   panel.hidden = !tunjuk;
-  panel.style.display = tunjuk ? '' : 'none';
+  panel.style.display = tunjuk ? 'block' : 'none';
   panel.setAttribute('aria-hidden', tunjuk ? 'false' : 'true');
 }
 function bukaApp(lesen, peranan) {
   lesenSemasa = lesen;
   perananSemasa = ['MASTER', 'PEMILIK'].includes(peranan) ? peranan : 'PENGGUNA';
+  // MASTER hanya sah jika kata laluan dimasukkan dan disahkan dalam
+  // page semasa (masukModMaster set bendera dahulu). Respons sesi/
+  // data yang kata MASTER tanpa laluan itu tidak paparkan panel.
+  if (perananSemasa === 'PEMILIK') panelMasterDibenarkan = true;
+  else if (perananSemasa !== 'MASTER' || !kataLaluanMasterSemasa) panelMasterDibenarkan = false;
   document.body.classList.remove('berkunci');
   $('gerbang').hidden = true;
   tunjukBannerLesen(lesen);
@@ -2199,6 +2260,12 @@ function bukaApp(lesen, peranan) {
     : 'Jadual terkini sekolah anda dimuatkan automatik dari fail yang Master Admin sekolah telah upload. Anda tidak perlu upload apa-apa.';
   if (perananSemasa === 'PENGGUNA') bersihkanSesiMaster();
   kemasKiniPanelMaster();
+  if (panelMasterDibenarkan && $('panelMasterIntro')) {
+    $('panelMasterIntro').innerHTML = (perananSemasa === 'PEMILIK'
+      ? 'Anda pemilik app (masuk dengan Gmail pemilik atau kata laluan pemilik). '
+      : 'Anda Master Admin sekolah ini (masuk dengan kata laluan admin sekolah). ') +
+      'Upload fail jadual terkini dalam <b>Data &amp; Tetapan</b>, upload logo/icon sekolah di bawah supaya logo itu dipakai pada gerbang, kepala surat, jadual dan cetakan semua pengguna sekolah ini, dan sahkan pengguna sekolah anda di bawah — 10 pengguna pertama terus boleh guna, pengguna ke-11 dan seterusnya perlu pengesahan anda. Pengguna yang disahkan terus guna jadual terkini tanpa upload sendiri.';
+  }
   kemasKiniButangKeluar();
   if (perananSemasa === 'MASTER' || perananSemasa === 'PEMILIK') {
     if (lesen && lesen.namaRujukan) $('namaRujukanMaster').value = lesen.namaRujukan;
@@ -2308,7 +2375,7 @@ async function mintaKataLaluanMaster() {
   return kataLaluanMasterSemasa;
 }
 async function apiMaster(tindakan, data = {}) {
-  if (perananSemasa !== 'MASTER' && perananSemasa !== 'PEMILIK')
+  if (!panelMasterDibenarkan || (perananSemasa !== 'MASTER' && perananSemasa !== 'PEMILIK'))
     throw new Error('Tindakan ini hanya untuk Master Admin sekolah atau pemilik app.');
   // Pemilik yang log masuk Gmail tidak diminta kata laluan lagi —
   // pelayan sahkan emel pemilik dari token log masuk.
@@ -2367,15 +2434,12 @@ async function masukModMaster() {
     }
     if (turutan !== turutanAuth) return;
     const peranan = j.peranan === 'PEMILIK' ? 'PEMILIK' : 'MASTER';
+    panelMasterDibenarkan = true;
     bukaApp(j.lesen || lesenSemasa, peranan);
     toast(peranan === 'PEMILIK' ? '👑 Selamat datang, pemilik app' : '👑 Selamat datang, Master Admin sekolah');
     muatDataSekolah();
   } catch (err) {
-    kataLaluanMasterSemasa = '';
-    try {
-      sessionStorage.removeItem('jgp_kata_master');
-      sessionStorage.removeItem('jgp_peranan_master');
-    } catch {}
+    bersihkanSesiMaster(); kemasKiniPanelMaster();
     mesejGerbang(err.message, true);
   }
 }
@@ -2707,7 +2771,7 @@ async function prosesFailRoz(buf, namaFail) {
     toast('✅ Nama rujukan ditetapkan — sila upload semula fail jadual yang sama');
     return;
   }
-  if (j.peranan) perananSemasa = j.peranan;
+  // Respons upload tidak ubah peranan/panel; pengesahan semasa kekal.
   gunaDataSekolah(j);
   toast('✅ Jadual terkini berjaya dimuatkan untuk semua pengguna sekolah');
   if (j.amaranNama) {

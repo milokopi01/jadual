@@ -1,3 +1,23 @@
+v3.7: paksa kemas kini dan keselamatan panel Master Admin —
+service worker baharu aktif serta-merta (skipWaiting +
+clients.claim), page lama yang terbuka dimuat semula
+sekali bagi versi baharu tanpa loop, page dan aset
+diambil dari rangkaian tanpa cache dahulu, semakan
+kemas kini tanpa cache HTTP setiap page dibuka/kembali
+aktif, dan page dari bfcache disemak semula. Panel
+Master Admin disembunyikan secara lalai dalam HTML/CSS
+sebelum sebarang auth; rekod sesi master lama dalam
+sessionStorage/localStorage dibersihkan semasa page
+dimuatkan. Panel hanya dipaparkan selepas kata laluan
+Master Admin dimasukkan dan disahkan dalam page semasa,
+atau log masuk Gmail pemilik. Log masuk Gmail biasa,
+sesi kekal, tukar akaun, refresh, tutup buka, cache lama
+dan respons auth lambat tidak paparkan panel; tindakan
+master disekat untuk pengguna biasa. Ayat panel kini
+nyatakan pemilik Gmail atau Master Admin kata laluan
+mengikut sesi sebenar. Code.gs tidak berubah, tiada
+deploy backend perlu.
+
 v3.6: tukar akaun Gmail — butang log masuk gerbang kini
 "Log masuk dengan Gmail / Tukar akaun" dan senarai akaun
 Gmail wajib dipaparkan setiap kali ditekan (prompt
