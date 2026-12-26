@@ -858,8 +858,15 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
 /* ================== TETAPAN ================== */
 const HARI_JS = {0:'AHAD',1:'ISNIN',2:'SELASA',3:'RABU',4:'KHAMIS',5:'JUMAAT',6:'SABTU'};
 try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(/relef/i.test(k)){const n=k.replace(/relef/g,'relief').replace(/Relef/g,'Relief');if(localStorage.getItem(n)===null)localStorage.setItem(n,localStorage.getItem(k));}}}catch(e){}
-const KUNCI_DATA = 'relief_data_asc_v1', KUNCI_REKOD = 'relief_rekod_v1';
-const KUNCI_TETAPAN='relief_tetapan_v2';
+/* Data tempatan diasingkan ikut kod sekolah pada link. Tanpa ini,
+   statistik/tetapan sekolah yang dibuka sebelum ini bocor ke link
+   sekolah lain pada pelayar yang sama. Kunci lama tanpa kod tidak
+   lagi dibaca. */
+const _segmenKod=(location.pathname.split('/').filter(Boolean).pop()||'').replace(/\.html?$/i,'');
+const _kodTempatan=(new URLSearchParams(location.search).get('sekolah')||(/^[A-Za-z]{2,4}\d{3,5}$/.test(_segmenKod)?_segmenKod:'')).toUpperCase();
+const _akhiranKod=_kodTempatan?'_'+_kodTempatan:'_umum';
+const KUNCI_DATA = 'relief_data_asc_v1'+_akhiranKod, KUNCI_REKOD = 'relief_rekod_v1'+_akhiranKod;
+const KUNCI_TETAPAN='relief_tetapan_v2'+_akhiranKod;
 let tetapan; try{tetapan=JSON.parse(localStorage.getItem(KUNCI_TETAPAN))||{freeze:[],harian:{}};}catch{tetapan={freeze:[],harian:{}};}
 tetapan.freeze ||= []; tetapan.harian ||= {};
 // Masa hanya dari fail jadual .roz. Masa manual lama dibersihkan
@@ -1710,7 +1717,7 @@ async function bacaData(){
 <script>
 /* ================== WHATSAPP KAD RELIEF ================== */
 (function(){
-const KT='reliefTelefonGuru',KP='reliefPinAdmin',KH='reliefWAHantar';
+const KT='reliefTelefonGuru'+_akhiranKod,KP='reliefPinAdmin'+_akhiranKod,KH='reliefWAHantar'+_akhiranKod;
 const baca=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const tulis=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let tel=baca(KT)||{}, kunci=!!localStorage.getItem(KP);
@@ -1771,11 +1778,11 @@ $('waTutup').onclick=()=>$('dlgWA').close();
 })();
 </script>
 <script>
-(function(){var t=document.querySelectorAll('.tab-bar [data-tab]');function buka(id){t.forEach(function(b){b.classList.toggle('aktif',b.dataset.tab===id);b.setAttribute('aria-selected',b.dataset.tab===id)});document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('aktif',p.id===id)});try{localStorage.setItem('tabRelief',id)}catch(e){}window.scrollTo({top:0,behavior:'smooth'})}
+(function(){var t=document.querySelectorAll('.tab-bar [data-tab]');function buka(id){t.forEach(function(b){b.classList.toggle('aktif',b.dataset.tab===id);b.setAttribute('aria-selected',b.dataset.tab===id)});document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('aktif',p.id===id)});try{localStorage.setItem('tabRelief'+_akhiranKod,id)}catch(e){}window.scrollTo({top:0,behavior:'smooth'})}
 t.forEach(function(b){b.addEventListener('click',function(){buka(b.dataset.tab)})});
 var f=document.getElementById('fail');if(f)f.addEventListener('change',function(){setTimeout(function(){buka('panelHarian')},900)});
 var h=document.getElementById('hasil');if(h)new MutationObserver(function(){if(!h.classList.contains('tersembunyi'))buka('panelHarian')}).observe(h,{attributes:true,attributeFilter:['class']});
-var s=null;try{s=localStorage.getItem('tabRelief')}catch(e){}if(s&&document.getElementById(s))buka(s);})();
+var s=null;try{s=localStorage.getItem('tabRelief'+_akhiranKod)}catch(e){}if(s&&document.getElementById(s))buka(s);})();
 </script>
 <script>
 /* ================== GERBANG LESEN, LOG MASUK & PANEL PEMILIK ==================

@@ -1,0 +1,241 @@
+v2.2: data tempatan (statistik relief, tetapan, telefon guru, PIN)
+diasingkan ikut kod sekolah pada link — statistik sekolah lain
+tidak lagi muncul pada link sekolah baharu dalam pelayar sama.
+
+v2.1: status selepas jadual dimuatkan hanya papar nama tepat
+sekolah dalam fail .roz — butiran teknikal dan amaran parser
+tidak lagi dipaparkan kepada pengguna.
+
+v2.0: pemilik yang log masuk Gmail pada link sekolah terus boleh
+guna panel master tanpa masukkan kata laluan pemilik lagi
+(pelayan sahkan emel pemilik). Master Admin sekolah kekal guna
+kata laluan admin; guru biasa tidak boleh panel master.
+
+v1.9: gerbang log masuk lebih gempak (latar gradien bergerak,
+kad timbul, logo berbingkai pelangi, cip ciri, butang Master
+Admin oren 3D) dan semua tarikh paparan format Malaysia
+(cth 26 Januari 2027).
+
+v1.8: app semak kemas kini setiap kali dibuka dan muat semula
+sekali bila versi baharu ambil alih — pengguna tidak lagi
+terperangkap paparan lama dari cache.
+
+v1.7: Master Admin sekolah boleh muat turun semula fail .roz terkini
+sekolahnya (butang dalam Panel Master Admin); pemilik boleh muat turun
+.roz mana-mana sekolah dari panel pemilik. Pengguna biasa tidak boleh.
+Tempoh simpan .roz: setahun, kemudian auto-padam semua termasuk yang
+terkini (keputusan pemilik 2026-12-26).
+
+v1.5 KESELAMATAN: nama rujukan link sekolah HANYA pemilik app boleh
+tetapkan/tukar (panel pemilik atau sesi pemilik pada link sekolah).
+Master Admin sekolah nampak nama rujukan read-only sahaja — dia tidak
+boleh tukar nama kepada sekolah lain untuk upload .roz sekolah lain
+guna lesen sekolahnya. Jika nama dalam .roz tidak sama, app maklumkan
+nama tepat dalam .roz dan arahkan hubungi pemilik.
+
+v1.4: Master Admin sekolah boleh upload logo/icon sekolah dari
+Panel Master Admin pada link sekolah; logo disimpan di pelayan dan
+dipakai pada gerbang, kepala app, kepala surat, jadual dan cetakan
+semua pengguna sekolah itu pada semua peranti. Logo lalai ikut kod
+dalam folder logo/ repo kekal sebagai sandaran.
+
+NOTA VERSI LIVE (26 Disember 2026): zip ini ialah salinan penuh
+terkini dengan konfigurasi live sudah terisi — index.html baris 5
+(URL Web App) dan baris 6 (Google Client ID), Code.gs Client ID
+sama, privasi.html untuk dasar privasi. Backend sudah dideploy
+bawah rph.naim@gmail.com, database dalam folder Drive
+JADUAL GANTI PRO, kata laluan dalam tab KEY database sahaja.
+Frontend diterbitkan di repo GitHub milokopi01/jadual (6 fail app
++ privasi.html; Code.gs TIDAK masuk repo awam).
+
+JADUAL GANTI PRO — VERSI ANTI-CLONE v2.1
+======================================
+Otak app (parser .roz + enjin relief) kini duduk di pelayan bawah akaun
+pemilik rph.naim@gmail.com. App yang orang nampak di link cuma kulit:
+paparan, 21 design, susun relief manual dan cetak PDF. Orang yang
+menyalin app tidak dapat parser .roz dan tidak boleh proses fail .roz
+tanpa lesen yang sah.
+
+CARA APP BERFUNGSI
+------------------
+- Link setiap sekolah: milokopi01.github.io/jadual/KODSEKOLAH
+  Contoh: milokopi01.github.io/jadual/KBA1008
+- Link khas pemilik (JANGAN KONGSI): milokopi01.github.io/jadual/pemilik
+- Lesen RM30 satu sekolah setahun. Sekolah baharu yang pemilik daftar
+  percuma sebulan pertama, semua fungsi penuh.
+- Tiada Master Admin berdaftar dan tiada emel master. Sesiapa yang ada
+  kata laluan admin sekolah ialah Master Admin sekolah itu, dan dia
+  TIDAK perlu log masuk Gmail: tekan butang "Master Admin Sekolah"
+  pada gerbang link sekolah, masukkan kata laluan admin sekolah, terus
+  boleh upload .roz, sahkan pengguna, tukar kata laluan admin dan
+  tengok jadual/relief penuh. Kata laluan admin default seperti yang
+  Naim tetapkan (dalam database sahaja); Master Admin boleh tukar
+  dari panel Master Admin sekolah dalam app.
+- Guru log masuk dengan akaun Gmail atau DELIMa. 3 pengguna pertama
+  sekolah itu terus AKTIF tanpa pengesahan. Pengguna ke-4 dan
+  seterusnya status MENUNGGU sehingga Master Admin sahkan. Lepas
+  disahkan, guru terus guna jadual dan relief dari .roz terkini yang
+  Master Admin telah upload, tanpa upload sendiri.
+- Upload .roz hanya oleh Master Admin sekolah itu (kata laluan admin)
+  atau pemilik (kata laluan pemilik), dan hanya diterima jika nama
+  sekolah dalam fail .roz sama dengan nama rujukan terikat pada link.
+  Jika nama tidak sama, app maklumkan nama tepat dalam .roz itu dan
+  Master Admin boleh tekan "Guna Nama Dalam .roz Ini" untuk set nama
+  rujukan ikut .roz tersebut, kemudian upload semula fail yang sama.
+  Nama rujukan semasa juga boleh diubah dalam panel Master Admin
+  sekolah dan panel pemilik.
+- Pemilik boleh upload apa sahaja .roz tanpa sekatan: pada link
+  sekolah, tekan butang "Master Admin Sekolah" dan masukkan kata
+  laluan pemilik — sesi pemilik nampak panel master dan kotak upload,
+  dan upload diterima walaupun nama dalam .roz berbeza atau lesen
+  sekolah tamat/disekat (kod sekolah mesti berdaftar). Jika nama
+  berbeza, app papar amaran nama dalam .roz berbanding nama rujukan,
+  tanpa menyekat. Master Admin kata laluan admin kekal disekat nama
+  tidak sama dan lesen tamat.
+- Semua .roz yang diterima disimpan dalam folder Drive
+  "JADUAL GANTI PRO" ikut subfolder kod sekolah, direkod dalam Sheet,
+  dan dipadam automatik bila berusia lebih setahun.
+- Lepas tarikh tamat, app tolak proses .roz. Pemilik lanjutkan tempoh
+  dari panel pemilik dan link yang sama hidup semula.
+
+FAIL DALAM PAKEJ INI
+--------------------
+index.html    App (kulit) — muat naik ke repo GitHub "jadual"
+404.html      Trik laluan supaya /jadual/KODSEKOLAH dan /jadual/pemilik jalan
+sw.js         Cache kulit app (jadual-ganti-pro-v1-3)
+manifest.json Tetapan PWA
+icon-192.png, icon-512.png
+Code.gs       Backend + otak app — tampal dalam projek Apps Script
+              bawah akaun rph.naim@gmail.com (JANGAN muat naik ke GitHub
+              awam — ini otak app yang kita lindungi)
+BACA-SAYA.txt Fail ini
+
+LANGKAH SETUP SATU PERSATU
+--------------------------
+LANGKAH 1 — Repo GitHub "jadual" (akaun milokopi01)
+1. Log masuk GitHub dengan akaun milokopi01. Sahkan akaun aktif memang
+   milokopi01 sebelum buat apa-apa.
+2. Cipta repo baharu bernama: jadual
+3. Muat naik fail ini sahaja ke repo tersebut:
+   index.html, 404.html, sw.js, manifest.json, icon-192.png, icon-512.png
+   (Code.gs dan BACA-SAYA.txt jangan muat naik ke repo awam.)
+4. Dalam repo: Settings > Pages > Source: Deploy from a branch,
+   Branch: main, folder / (root). Save.
+5. Tunggu sekejap, buka milokopi01.github.io/jadual/ — app patut
+   tunjuk mesej sila buka link khas sekolah (itu normal, setup belum siap).
+
+LANGKAH 2 — Backend bawah rph.naim@gmail.com
+1. Log masuk akaun Google rph.naim@gmail.com.
+2. Buka script.google.com, cipta projek baharu, namakan
+   "Jadual Ganti Pro Backend".
+3. Padam kandungan Code.gs asal projek itu dan tampal seluruh
+   kandungan Code.gs dari pakej ini.
+4. Jalankan fungsi setup() sekali (pilih setup pada senarai fungsi,
+   tekan Run) dan beri semua kebenaran yang diminta.
+   setup() akan:
+   - guna folder Drive "JADUAL GANTI PRO" yang sudah ada
+     (cipta baharu jika tiada),
+   - cipta Sheet "Database Jadual Ganti Pro" dalam folder itu dengan
+     tab SEKOLAH, PENGGUNA, LOG_ROZ dan KEY,
+   - pasang pembersihan automatik .roz berusia lebih setahun.
+5. Buka Sheet itu, tab KEY. Baris pertama ialah label, baris kedua
+   nilai — isi sendiri dalam Sheet (nilai kata laluan tidak ditulis
+   dalam kod app):
+   - Sel A2: kata laluan pemilik seperti yang Naim tetapkan.
+   - Sel B2: kata laluan admin default untuk sekolah baharu, seperti
+     yang Naim tetapkan. Sekolah baharu akan dapat kata laluan ini;
+     Master Admin sekolah boleh tukar kemudian dari app.
+   Jangan kongsi kata laluan ini. Pastikan Sheet kekal Restricted
+   (jangan kongsi dengan sesiapa).
+
+LANGKAH 3 — Log masuk Gmail (Google Client ID)
+1. Bawah akaun rph.naim@gmail.com, buka console.cloud.google.com.
+2. Cipta projek baharu, contoh nama "Jadual Ganti Pro".
+3. APIs & Services > OAuth consent screen: pilih External, isi nama
+   app "Jadual Ganti Pro" dan emel pemilik, simpan. (App tidak perlu
+   diterbitkan untuk kegunaan sekolah yang didaftarkan; pengguna luar
+   senarai ujian mungkin nampak amaran "app belum disahkan" sehingga
+   consent screen diterbitkan — semak keadaan semasa di konsol.)
+4. APIs & Services > Credentials > Create Credentials >
+   OAuth client ID > Application type: Web application.
+5. Authorized JavaScript origins tambah:
+   https://milokopi01.github.io
+6. Create, salin Client ID yang diberi.
+7. Tampal Client ID yang sama di DUA tempat:
+   - index.html baris ke-6 (GOOGLE_CLIENT_ID)
+   - Code.gs bahagian atas (GOOGLE_CLIENT_ID)
+
+LANGKAH 4 — Deploy backend dan sambungkan app
+1. Dalam projek Apps Script: Deploy > New deployment >
+   Web app. Execute as: Me. Who has access: Anyone. Deploy.
+2. Salin URL Web App yang diberi (berakhir dengan /exec).
+3. Tampal URL itu dalam index.html baris ke-5 (API_URL).
+   Maklumat bayaran lesen (RM30 setahun, bank in Maybank
+   152189087344 atas nama NAIM ROSLEE, WhatsApp slip ke
+   01110661077) sudah siap dalam index.html baris ke-7 (BAYARAN).
+   App tunjuk maklumat ini bila tempoh hampir tamat atau sudah
+   tamat. Jika akaun berubah, ubah baris ke-7 itu sahaja.
+4. Muat naik semula index.html yang sudah diisi ke repo "jadual".
+   (Code.gs yang sudah diisi Client ID kekal dalam projek Apps Script;
+   setiap kali Code.gs diubah, Deploy > Manage deployments > Edit >
+   Version: New version, URL kekal sama.)
+
+LANGKAH 5 — Daftar sekolah pertama dan uji
+1. Buka milokopi01.github.io/jadual/pemilik
+2. Masukkan kata laluan pemilik yang diisi dalam tab KEY sel A2
+   (panel pemilik kata laluan sahaja, tidak perlu log masuk Gmail).
+3. Daftar sekolah: kod sekolah, nama sekolah dan nama tepat seperti
+   dalam fail .roz mereka. Contoh:
+   Kod: KBA1008
+   Nama: SK SELAMA (K)
+   Nama tepat dalam .roz: SEKOLAH KEBANGSAAN SELAMA (K)
+   Trial percuma sebulan bermula automatik. Sekolah baharu dapat kata
+   laluan admin default dari tab KEY sel B2 — beri kata laluan itu
+   kepada Master Admin sekolah melalui saluran selamat, dan dia boleh
+   tukar dari panel Master Admin sekolah dalam app.
+4. Salin link sekolah dari panel dan beri kepada sekolah.
+5. Master Admin sekolah buka link itu, tekan butang "Master Admin
+   Sekolah", masukkan kata laluan admin sekolah (tanpa Gmail), upload
+   fail .roz sekolah tersebut dalam Data & Tetapan. Jika nama sekolah
+   dalam .roz tidak sama dengan nama rujukan link, app tunjuk nama
+   tepat dalam .roz — tekan "Guna Nama Dalam .roz Ini" dan upload
+   semula fail yang sama.
+6. Guru-guru buka link yang sama dan log masuk Gmail/DELIMa. 3
+   pengguna pertama terus boleh guna; pengguna ke-4 dan seterusnya
+   Master Admin sahkan dari panel Master Admin sekolah. Lepas
+   disahkan, guru terus nampak jadual terkini tanpa upload sendiri.
+7. Semak jadual guru, kelas, bilik khas, relief automatik/manual dan
+   cetak PDF.
+8. Uji juga: Master Admin upload .roz sekolah lain pada link ini —
+   mesti ditolak. Pengguna biasa tidak nampak kotak upload langsung.
+
+SELEPAS LINK BAHARU LIVE DAN DISAHKAN
+-------------------------------------
+Baru padam repo lama jadual_ganti_pro. Jangan padam sebelum link
+baharu disahkan jalan supaya app tidak terputus.
+
+PERKARA YANG BELUM DAPAT DIUJI TANPA AKAUN SEBENAR NAIM
+------------------------------------------------------
+Kod ini telah diuji di komputer pembangunan: parser dan enjin relief
+di pelayan hasilkan data yang sama dengan app semasa untuk semua fail
+.roz sebenar yang ada, dan logik lesen/trial/expired/3 pengguna pertama/pengesahan Master Admin sekolah/
+penolakan .roz sekolah lain lulus ujian automatik dengan pelayan olok-olok.
+Yang belum dapat diuji sehingga setup di atas siap:
+- log masuk Gmail/DELIMa sebenar dan kelulusan pengguna sebenar,
+- deploy Web App dan kelajuan proses .roz melalui internet,
+- simpanan .roz sebenar dalam Drive dan rekod dalam Sheet sebenar,
+- paparan pada telefon Naim dan cetakan PDF dari link baharu.
+Sila sahkan perkara ini pada peranti Naim selepas Langkah 5.
+
+NOTA
+----
+- Sintaks logical assignment (||=, &&=, ??=) TIDAK boleh digunakan
+  dalam Code.gs — editor Apps Script menolaknya dengan ParseError.
+  Guna bentuk setara biasa, contoh (x || (x = nilai)).
+- Internet wajib untuk proses .roz dan kira relief kerana otak app
+  duduk di pelayan. Tukar design dan cetak PDF kekal laju dalam pelayar.
+- Kuota harian backend dikongsi bawah akaun rph.naim@gmail.com dengan
+  app lain bawah akaun sama. Untuk kumpulan kecil peringkat awal ini
+  mencukupi; jangan dakwa tanpa had.
+- Harga lesen RM30 setahun dan trial sebulan sudah tertanam dalam
+  mesej app dan panel pemilik.
