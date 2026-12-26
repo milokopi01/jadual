@@ -202,6 +202,29 @@ function sahkanToken_(idToken) {
   if (!info.email || String(info.email_verified) !== 'true') throw 'Emel log masuk tidak dapat disahkan.';
   return { emel: String(info.email).toLowerCase(), nama: info.name || '' };
 }
+/* Log masuk pilih akaun (v3.6): frontend guna prompt
+   select_account dan hantar access token Google. Sahkan token
+   itu dikeluarkan untuk app ini, kemudian ambil emel/nama dari
+   userinfo Google. Akaun yang dipilih pengguna pada senarai
+   akaun ialah akaun semasa — bukan akaun lama sesi kekal. */
+function sahkanAkaunGoogle_(data) {
+  if (data && data.accessToken) {
+    const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' +
+      encodeURIComponent(data.accessToken), { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw 'Sesi log masuk telah tamat. Sila log masuk semula.';
+    const info = JSON.parse(res.getContentText());
+    const aud = info.aud || info.azp || '';
+    if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_ID.indexOf('ISI_') !== 0 && aud !== GOOGLE_CLIENT_ID)
+      throw 'Log masuk tidak sah untuk app ini.';
+    const resU = UrlFetchApp.fetch('https://openidconnect.googleapis.com/v1/userinfo',
+      { headers: { Authorization: 'Bearer ' + data.accessToken }, muteHttpExceptions: true });
+    if (resU.getResponseCode() !== 200) throw 'Emel log masuk tidak dapat disahkan.';
+    const u = JSON.parse(resU.getContentText());
+    if (!u.email || String(u.email_verified) !== 'true') throw 'Emel log masuk tidak dapat disahkan.';
+    return { emel: String(u.email).toLowerCase(), nama: u.name || '' };
+  }
+  return sahkanToken_(data && data.idToken);
+}
 /* ================== SESI PERANTI KEKAL (v3.3) ==================
    Log masuk Gmail sekali: pelayan keluarkan token sesi peranti
    30 hari. Database simpan HASH token sahaja, bukan token asal.
@@ -328,8 +351,8 @@ function pemilikGmail_(data) {
   // turut diiktiraf pemilik pada link sekolah sesi itu dikeluarkan.
   const sesi = sahkanSesi_(data, data.kod);
   if (sesi && sesi.emel === EMEL_PEMILIK) return true;
-  if (!data.idToken) return false;
-  try { return sahkanToken_(data.idToken).emel === EMEL_PEMILIK; }
+  if (!data.idToken && !data.accessToken) return false;
+  try { return sahkanAkaunGoogle_(data).emel === EMEL_PEMILIK; }
   catch (e) { return false; }
 }
 function pastikanMasterAtauPemilik_(data, rekod) {
@@ -385,7 +408,7 @@ function pastikanAksesSekolah_(data, rekod) {
   const sesi = sahkanSesi_(data, rekod.kod);
   if (sesi) return pastikanPenggunaAktif_(sesi.emel, rekod);
   if (data.tokenSesi) throw 'Sesi log masuk telah tamat. Sila log masuk semula.';
-  const { emel } = sahkanToken_(data.idToken);
+  const { emel } = sahkanAkaunGoogle_(data);
   return pastikanPenggunaAktif_(emel, rekod);
 }
 /* Nilai kata laluan dari tab KEY database sahaja:
@@ -477,7 +500,7 @@ function tindakanSemakLesen_(data) {
 function tindakanLogMasuk_(data) {
   const kod = String(data.kod || '').trim().toUpperCase();
   const { rekod, lesen } = pastikanLesenHidup_(kod);
-  const { emel, nama } = sahkanToken_(data.idToken);
+  const { emel, nama } = sahkanAkaunGoogle_(data);
   const peranan = perananPengguna_(emel);
   const kunci = LockService.getScriptLock();
   kunci.waitLock(20000);

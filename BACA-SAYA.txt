@@ -1,3 +1,18 @@
+v3.6: tukar akaun Gmail — butang log masuk gerbang kini
+"Log masuk dengan Gmail / Tukar akaun" dan senarai akaun
+Gmail wajib dipaparkan setiap kali ditekan (prompt
+select_account, auto_select dimatikan). Butang peribadi
+Google lama yang terus masuk akaun sama dibuang. Tekan
+butang itu membatalkan pulihan sesi kekal akaun lama;
+akaun baharu yang dipilih jadi akaun semasa dan sesi
+kekal akaun lama dibatalkan di pelayan serta diganti sesi
+akaun baharu ikut statusnya. Butang Keluar padam sesi
+peranti dan batal token pelayan; log masuk semula papar
+senarai akaun. Panel Master Admin kekal hanya sesi
+MASTER kata laluan atau PEMILIK. Code.gs berubah:
+pelayan sahkan access token pilih akaun — backend WAJIB
+deploy semula New version, URL Web App kekal sama.
+
 v3.5: keselamatan panel Master Admin — sesi master lama
 tidak lagi dipulihkan automatik bila page dibuka atau
 refresh. Panel Master Admin hanya muncul selepas tekan
