@@ -1989,6 +1989,10 @@ async function mintaKataLaluanMaster() {
   return kataLaluanMasterSemasa;
 }
 async function apiMaster(tindakan, data = {}) {
+  // Pemilik yang log masuk Gmail tidak diminta kata laluan lagi —
+  // pelayan sahkan emel pemilik dari token log masuk.
+  if (perananSemasa === 'PEMILIK' && idTokenSemasa && !kataLaluanMasterSemasa)
+    return api(tindakan, { kod: KOD_SEKOLAH, idToken: idTokenSemasa, ...data });
   if (!kataLaluanMasterSemasa) await mintaKataLaluanMaster();
   const medan = perananSemasa === 'PEMILIK'
     ? { kataLaluanPemilik: kataLaluanMasterSemasa }
