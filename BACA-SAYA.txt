@@ -1,3 +1,12 @@
+v3.0: tiket relief telefon susun kad baris, bukan jadual
+sempit. Setiap relief: baris atas Waktu, masa, Kelas dan
+Subjek; baris bawah nama guru ganti penuh SATU baris, fon
+laras automatik jika nama panjang — nama tidak dipecah dan
+tidak dipotong. Nama pada kepala tiket juga satu baris.
+Kepala lajur sempit dibuang di telefon. Komputer dan
+cetakan A4 tiket kekal jadual asal, fungsi dan data tidak
+berubah, Code.gs tidak diubah.
+
 v2.9: gerbang telefon padat — logo dan nama sekolah kecil
 kemas, lencana disorok, ayat penerangan pendek, butang log
 masuk Google nampak penuh tanpa scroll dan besar mesra jari,

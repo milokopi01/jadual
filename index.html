@@ -671,6 +671,25 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
  #panelBayaran{order:12}
  #gerbangPemilik{order:8}
 }
+
+/* ===== v3.0 TIKET RELIEF TELEFON: KAD BARIS, NAMA SATU BARIS ===== */
+.tiket-kad-senarai{display:none}
+@media(max-width:700px){
+ .tiket{overflow-wrap:normal}
+ .tiket table{display:none}
+ .tiket-nama{white-space:nowrap;overflow:hidden;overflow-wrap:normal;hyphens:none}
+ .tiket-kad-senarai{display:grid;gap:8px;margin:8px 0}
+ .tiket-kad{background:#f4f7fa;border-radius:10px;padding:9px 11px;min-width:0}
+ .tiket-kad-atas{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:baseline;font-size:13.5px;color:var(--neo)}
+ .tiket-kad-atas .wkt{font-size:17px;font-weight:800}
+ .tiket-kad-atas .masa{display:inline;font-size:12px}
+ .tiket-kad-atas .kls{font-weight:800}
+ .tiket-kad-atas .sbj{background:var(--biru-muda);color:var(--neo);border-radius:12px;padding:1px 9px;font-weight:700;font-size:12.5px}
+ .tiket-kad-atas .bilik{font-size:12px;color:#5f6f68}
+ .tiket-kad-nama{margin-top:5px;font-size:15px;font-weight:700;color:var(--neo);text-transform:uppercase;white-space:nowrap;overflow:hidden}
+ .tiket-kad-nama small{color:#1e6fd9;font-weight:800;letter-spacing:.06em}
+}
+@media print{.tiket-kad-senarai{display:none!important}.tiket table{display:table!important}}
 </style>
 </head>
 <body class="berkunci">
@@ -1653,11 +1672,24 @@ function lukisTiket(){
   const tarikh=labelTarikh().penuh;
   const e=Object.entries(kumpul);
   $('tiket').innerHTML = e.length ? e.map(([g,l])=>`<div class="tiket">${htmlKepala()}<div class="tiket-badan"><div class="kepala">TIKET RELIEF · ${tarikh}</div>
-    <div class="tiket-nama">${esc(nama(g))}</div>
+    <div class="tiket-nama satu-baris">${esc(nama(g))}</div>
     <table><tr><th>Waktu</th><th>Kelas</th><th>Subjek</th><th>Ganti</th></tr>${l.sort((a,b)=>a.waktu-b.waktu).map(b=>`<tr><td><b>${b.waktu}</b><span class="masa">${masaWaktu(b.waktu,b.kelas)}</span></td><td>${esc(b.kelas)}${b.bilik?`<br><small>🏫 ${esc(b.bilik)}</small>`:''}</td><td>${esc(b.subjek)}</td><td>${esc(nama(b.guruAsal))}</td></tr>`).join('')}</table>
+    <div class="tiket-kad-senarai">${l.map(b=>`<div class="tiket-kad"><div class="tiket-kad-atas"><span class="wkt">Waktu ${b.waktu}</span><span class="masa">${masaWaktu(b.waktu,b.kelas)}</span><span class="kls">${esc(b.kelas)}</span><span class="sbj">${esc(b.subjek)}</span>${b.bilik?`<span class="bilik">🏫 ${esc(b.bilik)}</span>`:''}</div><div class="tiket-kad-nama satu-baris"><small>GANTI:</small> ${esc(nama(b.guruAsal))}</div></div>`).join('')}</div>
     <div class="ttd"><span><span class="tiket-bil">${l.length}</span> waktu</span><span>T/T: ________________</span></div></div></div>`).join('')
     : '<p class="bantu">Belum ada guru ganti dipilih.</p>';
+  muatSatuBaris();
 }
+/* Nama penuh kekal SATU baris di telefon: fon dikecilkan automatik
+   sehingga nama muat lebar kad — nama tidak dipecah, tidak dipotong. */
+function muatSatuBaris(){
+  document.querySelectorAll('#tiket .satu-baris').forEach(el=>{
+    el.style.fontSize='';
+    let saiz=parseFloat(getComputedStyle(el).fontSize)||15;
+    while(el.scrollWidth>el.clientWidth&&saiz>9){ saiz-=0.5; el.style.fontSize=saiz+'px'; }
+  });
+}
+let _masaSatuBaris=null;
+addEventListener('resize',()=>{ clearTimeout(_masaSatuBaris); _masaSatuBaris=setTimeout(muatSatuBaris,150); });
 /* ---------- GAMBAR TIKET (kongsi media sosial) ---------- */
 let gambarBlob=null, gambarNama='';
 function labelTarikh(){ const d=new Date($('tarikh').value+'T00:00:00');
