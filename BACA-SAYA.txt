@@ -1,3 +1,21 @@
+v3.8: sesi pemilik lama tidak terbawa ke Gmail biasa —
+token sesi kini terikat identiti akaun (emel + peranan) pada
+peranti. Token sesi lama sebelum v3.8 yang tiada identiti
+tersimpan dibersihkan dari peranti dan dibatalkan di pelayan
+semua sekolah sekali gus; pengguna log masuk Gmail sekali
+lagi dan sesi baharu terikat akaun itu. Keluar Mod Master
+turut membatalkan token sesi kekal, jadi panel pemilik tidak
+muncul semula selepas muat semula. Tukar akaun membatalkan
+token akaun lama di pelayan dalam kunci yang sama; tab lain
+yang masih terbuka ikut akaun semasa serta-merta dan panel
+akaun lama hilang. Peranan PEMILIK hanya untuk Gmail pemilik
+sebenar atau kata laluan pemilik; rekod sesi tersilap label
+PEMILIK untuk emel biasa ditolak pelayan. Gmail biasa pada
+link sekolah tidak dapat panel Master Admin/pemilik tanpa
+kata laluan master atau Gmail pemilik sebenar. Code.gs
+berubah: backend WAJIB deploy semula New version, URL Web
+App kekal sama.
+
 v3.7: paksa kemas kini dan keselamatan panel Master Admin —
 service worker baharu aktif serta-merta (skipWaiting +
 clients.claim), page lama yang terbuka dimuat semula

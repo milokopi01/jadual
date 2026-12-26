@@ -250,10 +250,24 @@ function bersihkanSesiTamat_() {
     .sort((a, b) => b._baris - a._baris)
     .forEach(r => sh.deleteRow(r._baris));
 }
-/* Keluarkan token sesi baharu. Pemanggil mesti pegang kunci skrip. */
+function batalSesiToken_(token) {
+  const r = rekodSesi_(token);
+  if (r && String(r.status).toUpperCase() === 'AKTIF')
+    kemasKiniBaris_('SESI', r._baris, { status: 'BATAL' });
+  return !!r;
+}
+/* Keluarkan token sesi baharu. Pemanggil mesti pegang kunci skrip.
+   Satu akaun satu sesi aktif bagi setiap sekolah: sesi lama akaun
+   sama dibatalkan supaya token lama tidak kekal sah di tab/peranti
+   lain selepas log masuk semula atau tukar akaun. */
 function ciptaSesi_(emel, kod, peranan) {
   tabSesi_();
   bersihkanSesiTamat_();
+  bacaTab_('SESI')
+    .filter(r => String(r.emel).toLowerCase() === String(emel).toLowerCase() &&
+      String(r.kod).toUpperCase() === String(kod).toUpperCase() &&
+      String(r.status).toUpperCase() === 'AKTIF')
+    .forEach(r => kemasKiniBaris_('SESI', r._baris, { status: 'BATAL' }));
   const token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
   const mula = hariIni_();
   const tamat = tambahHari_(mula, TEMPOH_SESI_HARI);
@@ -274,7 +288,13 @@ function sahkanSesi_(data, kod) {
   if (String(r.kod).toUpperCase() !== String(kod || '').trim().toUpperCase()) return null;
   if (String(r.status).toUpperCase() !== 'AKTIF') return null;
   if (!r.tarikhTamat || bezaHari_(hariIni_(), r.tarikhTamat) < 0) return null;
-  return { emel: String(r.emel).toLowerCase(), peranan: perananPengguna_(String(r.emel).toLowerCase()) };
+  const emel = String(r.emel).toLowerCase();
+  const peranan = perananPengguna_(emel);
+  // Rekod sesi yang peranan tersimpannya tidak sepadan emelnya
+  // (cth. sesi lama tersilap label PEMILIK untuk Gmail biasa)
+  // tidak sah langsung — peranan ditentukan emel disahkan sahaja.
+  if (r.peranan && String(r.peranan).toUpperCase() !== peranan) return null;
+  return { emel, peranan };
 }
 function rekodPengguna_(emel) {
   emel = String(emel || '').toLowerCase();
@@ -347,10 +367,13 @@ function kataLaluanAdminSekolah_(rekod) {
 /* Pemilik yang log masuk Gmail (emel pemilik disahkan pelayan) tidak
    perlu masukkan kata laluan pemilik lagi pada link sekolah. */
 function pemilikGmail_(data) {
-  // Sesi peranti pemilik (log masuk Gmail sekali, kekal 30 hari)
-  // turut diiktiraf pemilik pada link sekolah sesi itu dikeluarkan.
-  const sesi = sahkanSesi_(data, data.kod);
-  if (sesi && sesi.emel === EMEL_PEMILIK) return true;
+  // Jika token sesi dihantar, keputusan pemilik dibuat dari sesi
+  // itu SAHAJA. Token sesi Gmail biasa tidak boleh jatuh ke
+  // semakan token Google lama yang mungkin akaun pemilik.
+  if (data.tokenSesi) {
+    const sesi = sahkanSesi_(data, data.kod);
+    return !!(sesi && sesi.emel === EMEL_PEMILIK);
+  }
   if (!data.idToken && !data.accessToken) return false;
   try { return sahkanAkaunGoogle_(data).emel === EMEL_PEMILIK; }
   catch (e) { return false; }
@@ -505,6 +528,10 @@ function tindakanLogMasuk_(data) {
   const kunci = LockService.getScriptLock();
   kunci.waitLock(20000);
   try {
+    // Tukar akaun: token sesi akaun lama pada peranti ini
+    // dibatalkan dalam kunci sama sebelum sesi baharu dikeluarkan,
+    // walaupun akaun lama itu pemilik dan akaun baharu Gmail biasa.
+    if (data.tokenSesiLama) batalSesiToken_(data.tokenSesiLama);
     // Pemilik yang log masuk Gmail pada link sekolah terus AKTIF dan
     // tidak dikira dalam 10 pengguna pertama sekolah itu.
     if (peranan === 'PEMILIK')
@@ -557,8 +584,7 @@ function tindakanLogMasukSesi_(data) {
 
 /* Butang Keluar: batalkan token sesi di pelayan serta-merta. */
 function tindakanKeluarSesi_(data) {
-  const r = rekodSesi_(data.tokenSesi);
-  if (r) kemasKiniBaris_('SESI', r._baris, { status: 'BATAL' });
+  batalSesiToken_(data.tokenSesi);
   return { keluar: true };
 }
 

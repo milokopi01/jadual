@@ -10,7 +10,7 @@
 (function(){if(location.search.indexOf('?/')===0){var p=location.search.slice(2).split('&').map(function(s){return s.replace(/~and~/g,'&')});history.replaceState(null,'',location.pathname.replace(/\/$/,'')+'/'+p[0]+(p.length>1?'?'+p.slice(1).join('&'):'')+location.hash);}})();
 </script>
 <script>
-// v3.7: rekod sesi master lama tidak boleh hidup semula pada page
+// v3.8: rekod sesi master lama tidak boleh hidup semula pada page
 // baharu, page cache lama atau page yang dipulihkan pelayar.
 try{for(const st of [sessionStorage,localStorage]){for(let i=st.length-1;i>=0;i--){const k=st.key(i);if(k&&/jgp_(kata|peranan)_master/i.test(k))st.removeItem(k);}}}catch(e){}
 </script>
@@ -2126,18 +2126,60 @@ try { sessionStorage.removeItem('jgp_idtoken'); } catch {}
    buka link semula terus masuk. Token Google asal hanya dalam
    ingatan semasa log masuk, tidak disimpan jangka panjang. */
 const KUNCI_SESI = 'jgp_sesi_' + (KOD_SEKOLAH || 'umum');
+const KUNCI_SESI_META = 'jgp_sesi_meta_' + (KOD_SEKOLAH || 'umum');
 let tokenSesiSemasa = '';
-try { tokenSesiSemasa = localStorage.getItem(KUNCI_SESI) || ''; } catch {}
+let metaSesiSemasa = null; // {emel, peranan, versi} identiti pemilik token
+let emelSemasa = '';
+/* Migrasi v3.8: token sesi lama (sebelum v3.8) tiada identiti akaun
+   tersimpan, jadi tidak dapat dibuktikan token itu milik akaun
+   yang pengguna sangka sedang log masuk. Kes sebenar: token sesi
+   pemilik lama melekat pada peranti, pengguna log masuk Gmail
+   biasa tetapi panel pemilik masih terpapar. Semua token warisan
+   tanpa meta v3.8 (semua sekolah pada peranti ini) dibuang dari
+   storan dan dibatalkan di pelayan; pengguna log masuk Gmail
+   sekali lagi dan sesi baharu terikat identiti akaun itu. */
+const tokenWarisanSesi = [];
+try {
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const k = localStorage.key(i);
+    if (!k || k.indexOf('jgp_sesi_') !== 0 || k.indexOf('jgp_sesi_meta_') === 0) continue;
+    const kodToken = k.slice('jgp_sesi_'.length);
+    let meta = null;
+    try { meta = JSON.parse(localStorage.getItem('jgp_sesi_meta_' + kodToken) || 'null'); } catch {}
+    if (!meta || meta.versi !== 38 || !meta.emel || !meta.peranan) {
+      tokenWarisanSesi.push({ tokenSesi: localStorage.getItem(k), kod: kodToken === 'umum' ? '' : kodToken });
+      localStorage.removeItem(k);
+      localStorage.removeItem('jgp_sesi_meta_' + kodToken);
+    }
+  }
+  tokenSesiSemasa = localStorage.getItem(KUNCI_SESI) || '';
+  if (tokenSesiSemasa) {
+    try { metaSesiSemasa = JSON.parse(localStorage.getItem(KUNCI_SESI_META) || 'null'); } catch {}
+    if (!metaSesiSemasa || metaSesiSemasa.versi !== 38) { tokenSesiSemasa = ''; metaSesiSemasa = null; }
+  }
+} catch {}
+async function batalTokenWarisanSesi() {
+  while (tokenWarisanSesi.length) {
+    const t = tokenWarisanSesi.shift();
+    if (t.tokenSesi) { try { await api('keluarSesi', t); } catch {} }
+  }
+}
 function simpanTokenSesi(j) {
   if (j && j.tokenSesi) {
     tokenSesiSemasa = j.tokenSesi;
-    try { localStorage.setItem(KUNCI_SESI, tokenSesiSemasa); } catch {}
+    metaSesiSemasa = { emel: String(j.emel || '').toLowerCase(),
+      peranan: j.peranan === 'PEMILIK' ? 'PEMILIK' : 'PENGGUNA', versi: 38 };
+    emelSemasa = metaSesiSemasa.emel;
+    try {
+      localStorage.setItem(KUNCI_SESI, tokenSesiSemasa);
+      localStorage.setItem(KUNCI_SESI_META, JSON.stringify(metaSesiSemasa));
+    } catch {}
   }
   kemasKiniButangKeluar();
 }
 function padamTokenSesi() {
-  tokenSesiSemasa = '';
-  try { localStorage.removeItem(KUNCI_SESI); } catch {}
+  tokenSesiSemasa = ''; metaSesiSemasa = null; emelSemasa = '';
+  try { localStorage.removeItem(KUNCI_SESI); localStorage.removeItem(KUNCI_SESI_META); } catch {}
   kemasKiniButangKeluar();
 }
 function kemasKiniButangKeluar() {
@@ -2239,13 +2281,23 @@ function kemasKiniPanelMaster() {
   panel.style.display = tunjuk ? 'block' : 'none';
   panel.setAttribute('aria-hidden', tunjuk ? 'false' : 'true');
 }
-function bukaApp(lesen, peranan) {
+function bukaApp(lesen, peranan, emel) {
   lesenSemasa = lesen;
   perananSemasa = ['MASTER', 'PEMILIK'].includes(peranan) ? peranan : 'PENGGUNA';
+  if (emel !== undefined) emelSemasa = String(emel || '').toLowerCase();
   // MASTER hanya sah jika kata laluan dimasukkan dan disahkan dalam
-  // page semasa (masukModMaster set bendera dahulu). Respons sesi/
-  // data yang kata MASTER tanpa laluan itu tidak paparkan panel.
-  if (perananSemasa === 'PEMILIK') panelMasterDibenarkan = true;
+  // page semasa (masukModMaster set bendera dahulu). PEMILIK hanya
+  // sah jika kata laluan pemilik dimasukkan dalam page semasa ATAU
+  // identiti token sesi (meta) sepadan emel semasa yang disahkan
+  // pelayan dan meta itu sendiri peranan PEMILIK. Respons yang kata
+  // PEMILIK/MASTER tanpa bukti itu diturunkan jadi PENGGUNA dan
+  // panel tidak dipaparkan — Gmail biasa tidak sekali-kali jadi
+  // pemilik kerana sesi akaun lain melekat pada peranti.
+  const pemilikSah = perananSemasa === 'PEMILIK' && (!!kataLaluanMasterSemasa ||
+    (!!tokenSesiSemasa && !!metaSesiSemasa && metaSesiSemasa.peranan === 'PEMILIK' &&
+     !!emelSemasa && metaSesiSemasa.emel === emelSemasa));
+  if (perananSemasa === 'PEMILIK' && !pemilikSah) perananSemasa = 'PENGGUNA';
+  if (pemilikSah) panelMasterDibenarkan = true;
   else if (perananSemasa !== 'MASTER' || !kataLaluanMasterSemasa) panelMasterDibenarkan = false;
   document.body.classList.remove('berkunci');
   $('gerbang').hidden = true;
@@ -2309,9 +2361,13 @@ function medanAkses() {
   return { idToken: idTokenSemasa };
 }
 async function muatDataSekolah() {
+  const turutan = turutanAuth, token = tokenSesiSemasa, perananMula = perananSemasa;
   tunjukStatus('⏳ Sedang memuatkan jadual terkini sekolah anda…');
   try {
     const j = await api('ambilDataSekolah', { ...medanAkses(), kod: KOD_SEKOLAH });
+    // Respons lambat sesi lama tidak boleh ubah peranan/panel akaun
+    // semasa selepas tukar akaun atau keluar.
+    if (turutan !== turutanAuth || token !== tokenSesiSemasa) return;
     if (j.peranan) {
       // Respons data tidak boleh naikkan pengguna biasa jadi master.
       if (j.peranan === 'PENGGUNA') { perananSemasa = 'PENGGUNA'; bersihkanSesiMaster(); }
@@ -2326,23 +2382,22 @@ async function selepasLogMasukSekolah() {
   const turutan = ++turutanAuth;
   // Log masuk Gmail biasa menamatkan sesi master lama serta-merta,
   // sebelum respons pelayan kembali.
-  perananSemasa = 'PENGGUNA'; bersihkanSesiMaster(); kemasKiniPanelMaster();
+  perananSemasa = 'PENGGUNA'; emelSemasa = ''; bersihkanSesiMaster(); kemasKiniPanelMaster();
   mesejGerbang('Sedang menyemak akaun anda…');
   try {
-    // Akaun baharu dipilih pada gerbang: sesi kekal akaun lama
-    // dibatalkan di pelayan dan diganti sesi akaun baharu ini.
-    if (tokenSesiSemasa) {
-      const tokenLama = tokenSesiSemasa; padamTokenSesi();
-      try { await api('keluarSesi', { tokenSesi: tokenLama, kod: KOD_SEKOLAH }); } catch {}
-      if (turutan !== turutanAuth) return;
-    }
-    const j = await api('logMasuk', { idToken: idTokenSemasa, accessToken: accessTokenSemasa, kod: KOD_SEKOLAH });
+    // Akaun baharu dipilih pada gerbang: token sesi akaun lama
+    // dihantar bersama log masuk dan dibatalkan pelayan dalam
+    // kunci yang sama sebelum sesi baharu dikeluarkan, supaya
+    // token pemilik lama tidak kekal sah di mana-mana tab.
+    const tokenLama = tokenSesiSemasa; padamTokenSesi();
+    const j = await api('logMasuk', { idToken: idTokenSemasa, accessToken: accessTokenSemasa,
+      tokenSesiLama: tokenLama, kod: KOD_SEKOLAH });
     if (turutan !== turutanAuth) return;
     idTokenSemasa = ''; accessTokenSemasa = '';
     if (j.status === 'AKTIF') {
       simpanTokenSesi(j);
       if ((j.peranan || 'PENGGUNA') === 'PENGGUNA') bersihkanSesiMaster();
-      bukaApp(j.lesen, j.peranan || 'PENGGUNA');
+      bukaApp(j.lesen, j.peranan || 'PENGGUNA', j.emel || '');
       toast('✅ Selamat datang, ' + (j.nama || j.emel));
       muatDataSekolah();
     }
@@ -2444,11 +2499,18 @@ async function masukModMaster() {
   }
 }
 $('btnMasterAdmin').onclick = masukModMaster;
-$('btnKeluarMaster').onclick = () => {
+$('btnKeluarMaster').onclick = async () => {
+  // Keluar Mod Master mesti turut batalkan token sesi kekal pada
+  // peranti ini. Jika tidak, muat semula page memulihkan sesi
+  // pemilik lama dan panel Master Admin muncul semula walaupun
+  // pengguna sudah keluar mod master / log masuk Gmail biasa.
   turutanAuth++;
-  perananSemasa = 'PENGGUNA';
+  perananSemasa = 'PENGGUNA'; emelSemasa = '';
+  const token = tokenSesiSemasa;
+  padamTokenSesi();
   bersihkanSesiMaster();
   kemasKiniPanelMaster();
+  if (token) { try { await api('keluarSesi', { tokenSesi: token, kod: KOD_SEKOLAH }); } catch {} }
   location.reload();
 };
 $('btnSimpanNamaRujukan').onclick = async () => {
@@ -2464,9 +2526,12 @@ $('btnSimpanNamaRujukan').onclick = async () => {
 
 /* ================== PANEL MASTER ADMIN SEKOLAH ================== */
 async function muatPanelMaster() {
+  const turutan = turutanAuth;
   $('masterMesej').textContent = 'Sedang memuatkan senarai pengguna…';
   try {
     const j = await apiMaster('senaraiPenggunaSekolah');
+    if (turutan !== turutanAuth || !panelMasterDibenarkan ||
+        (perananSemasa !== 'MASTER' && perananSemasa !== 'PEMILIK')) return;
     lukisSenaraiPenggunaMaster(j.pengguna || []);
     $('masterMesej').textContent = '';
   } catch (err) { $('masterMesej').textContent = '❌ ' + err.message; }
@@ -2653,6 +2718,8 @@ document.addEventListener('click', async e => {
 });
 async function mulaGerbang() {
   document.body.classList.add('berkunci');
+  bersihkanSesiMaster(); kemasKiniPanelMaster();
+  await batalTokenWarisanSesi();
   if (MOD_PEMILIK) {
     document.body.classList.add('mod-pemilik');
     $('gerbangSekolah').textContent = 'Panel Pemilik';
@@ -2684,8 +2751,13 @@ async function mulaGerbang() {
       if (tokenSesiSemasa) {
         try {
           const js = await api('logMasukSesi', { tokenSesi: tokenSesiSemasa, kod: KOD_SEKOLAH });
-          if (js.peranan === 'PEMILIK') { bukaApp(js.lesen || j.lesen, 'PEMILIK'); muatDataSekolah(); return; }
-          padamTokenSesi();
+          if (js.peranan === 'PEMILIK' && metaSesiSemasa &&
+              metaSesiSemasa.peranan === 'PEMILIK' &&
+              String(js.emel || '').toLowerCase() === metaSesiSemasa.emel) {
+            bukaApp(js.lesen || j.lesen, 'PEMILIK', js.emel); muatDataSekolah(); return;
+          }
+          { const t = tokenSesiSemasa; padamTokenSesi();
+            if (t) { try { await api('keluarSesi', { tokenSesi: t, kod: KOD_SEKOLAH }); } catch {} } }
         } catch { padamTokenSesi(); }
       }
       return;
@@ -2695,9 +2767,13 @@ async function mulaGerbang() {
     mesejGerbang('Log masuk Gmail atau DELIMa untuk guna app ini.' +
       (j.lesen.keadaan === 'TRIAL' ? ' Percubaan percuma hingga ' + fmtTarikh(j.lesen.tarikhTamat) + '.' : ''));
     mulaGoogle();
-    // Sesi peranti kekal didahulukan: buka link semula terus masuk
-    // tanpa log masuk Gmail. Pengguna biasa tidak warisi panel
-    // master (bukaApp bersihkan sesi master untuk PENGGUNA).
+    // Log masuk Gmail baharu yang kembali melalui alamat page
+    // didahulukan mengatasi sesi kekal akaun lama pada peranti.
+    if (idTokenSemasa) { selepasLogMasukSekolah(); return; }
+    // Sesi peranti kekal: buka link semula terus masuk tanpa log
+    // masuk Gmail, tetapi hanya jika identiti token (meta) sepadan
+    // emel dan peranan yang disahkan pelayan. Tidak sepadan =
+    // sesi akaun lain melekat: batalkan dan minta log masuk semula.
     if (tokenSesiSemasa) {
       const turutan = ++turutanAuth;
       try {
@@ -2706,8 +2782,17 @@ async function mulaGerbang() {
         if (turutan !== turutanAuth) return;
         if (js.status === 'AKTIF') {
           const perananSesi = js.peranan === 'PEMILIK' ? 'PEMILIK' : 'PENGGUNA';
+          if (!metaSesiSemasa ||
+              String(js.emel || '').toLowerCase() !== metaSesiSemasa.emel ||
+              perananSesi !== metaSesiSemasa.peranan) {
+            const t = tokenSesiSemasa; padamTokenSesi();
+            bersihkanSesiMaster(); kemasKiniPanelMaster();
+            if (t) { try { await api('keluarSesi', { tokenSesi: t, kod: KOD_SEKOLAH }); } catch {} }
+            mesejGerbang('Sesi akaun lama pada peranti ini telah dibersihkan. Sila log masuk Gmail anda semula.');
+            return;
+          }
           if (perananSesi === 'PENGGUNA') bersihkanSesiMaster();
-          bukaApp(js.lesen || j.lesen, perananSesi);
+          bukaApp(js.lesen || j.lesen, perananSesi, js.emel);
           toast('✅ Selamat datang semula, ' + (js.nama || js.emel));
           muatDataSekolah();
           return;
@@ -2719,7 +2804,6 @@ async function mulaGerbang() {
         mesejGerbang(errSesi.message + ' Sila log masuk Gmail semula.', true);
       }
     }
-    if (idTokenSemasa) { selepasLogMasukSekolah(); return; }
     // Tiada pulihan automatik sesi master: panel Master Admin hanya
     // dibuka melalui butang Master Admin + kata laluan pada sesi ini.
   } catch (err) { mesejGerbang(err.message, true); }
@@ -2915,11 +2999,11 @@ $('btnKeluarPemilik').onclick = () => {
 $('btnKeluarApp').onclick = async () => {
   turutanAuth++;
   try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch {}
-  perananSemasa = 'PENGGUNA';
+  perananSemasa = 'PENGGUNA'; emelSemasa = '';
   const token = tokenSesiSemasa;
   padamTokenSesi();
-  idTokenSemasa = '';
-  bersihkanSesiMaster();
+  idTokenSemasa = ''; accessTokenSemasa = '';
+  bersihkanSesiMaster(); kemasKiniPanelMaster();
   if (token) { try { await api('keluarSesi', { tokenSesi: token, kod: KOD_SEKOLAH }); } catch {} }
   location.reload();
 };
@@ -2958,6 +3042,27 @@ $('panelPemilik').addEventListener('click', async e => {
     else if (b.dataset.lulus) { await apiPemilik('lulusPengguna', { emel: b.dataset.lulus }); toast('✔ Pengguna diluluskan'); muatPanelPemilik(); }
     else if (b.dataset.sekatPengguna) { await apiPemilik('sekatPengguna', { emel: b.dataset.sekatPengguna }); toast('🔒 Pengguna disekat'); muatPanelPemilik(); }
   } catch (err) { toast('❌ ' + err.message); }
+});
+/* Tab lain tukar akaun / keluar: token dalam storan berubah.
+   Tab ini mesti serta-merta buang peranan dan panel akaun lama
+   dan muat semula ikut akaun semasa — panel pemilik tidak boleh
+   kekal terpapar dalam tab lama selepas akaun ditukar. */
+function semakTokenStoranSemasa() {
+  let tersimpan = '';
+  try { tersimpan = localStorage.getItem(KUNCI_SESI) || ''; } catch {}
+  if (tersimpan === tokenSesiSemasa) return;
+  turutanAuth++;
+  perananSemasa = 'PENGGUNA'; emelSemasa = '';
+  bersihkanSesiMaster(); kemasKiniPanelMaster();
+  location.reload();
+}
+window.addEventListener('storage', e => {
+  if (e.key === KUNCI_SESI || e.key === KUNCI_SESI_META || e.key === null)
+    semakTokenStoranSemasa();
+});
+window.addEventListener('focus', semakTokenStoranSemasa);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') semakTokenStoranSemasa();
 });
 mulaGerbang();
 </script>
