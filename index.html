@@ -489,13 +489,38 @@ table.jgrid.transpos td.hari{width:110px;font-size:13px}
 /* ===== Gerbang log masuk, banner lesen, panel pemilik ===== */
 body.berkunci header.atas,body.berkunci main,body.berkunci .kaki{display:none!important}
 body.mod-pemilik header.atas,body.mod-pemilik main,body.mod-pemilik .kaki{display:none!important}
-#gerbang{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(160deg,#e3f0ff,#eef5ff 55%,#e6f6ec);overflow:auto}
+#gerbang{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto;
+ background:
+  radial-gradient(560px 380px at 12% 8%,rgba(56,189,248,.55),transparent 65%),
+  radial-gradient(620px 420px at 88% 12%,rgba(52,211,153,.5),transparent 65%),
+  radial-gradient(700px 500px at 50% 108%,rgba(250,204,21,.4),transparent 65%),
+  linear-gradient(155deg,#0b2a5b 0%,#0e4d8f 42%,#0b7a6e 78%,#0a8a4d 100%);
+ background-size:130% 130%;animation:gerbangGerak 14s ease-in-out infinite alternate}
+@keyframes gerbangGerak{from{background-position:0% 0%}to{background-position:100% 100%}}
 #gerbang[hidden]{display:none}
-.gerbang-kad{background:#fff;border-radius:22px;box-shadow:0 18px 50px rgba(15,39,71,.18);max-width:520px;width:100%;padding:30px 26px;text-align:center}
-.gerbang-kad img{width:104px;height:104px;border-radius:18px;object-fit:contain;background:#fff}
-.gerbang-kad h1{font-size:26px;margin:12px 0 4px;color:var(--teks)}
-.gerbang-kad .sekolah-nama{font-weight:700;color:var(--hijau);font-size:20px;margin:8px 0 0}
-.gerbang-kad .mesej{color:var(--kelabu);margin:12px 0}
+.gerbang-kad{position:relative;background:rgba(255,255,255,.96);border-radius:28px;max-width:540px;width:100%;padding:38px 30px 30px;text-align:center;
+ box-shadow:0 30px 80px rgba(2,20,45,.55),0 6px 0 rgba(255,255,255,.35) inset;border:2px solid rgba(255,255,255,.7);
+ animation:gerbangNaik .55s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes gerbangNaik{from{opacity:0;transform:translateY(34px) scale(.96)}to{opacity:1;transform:none}}
+.gerbang-kad::before{content:"";position:absolute;top:0;left:26px;right:26px;height:7px;border-radius:0 0 8px 8px;
+ background:linear-gradient(90deg,#2563eb,#06b6d4,#22c55e,#eab308,#f97316)}
+.gerbang-logo-bingkai{display:inline-flex;padding:7px;border-radius:50%;
+ background:conic-gradient(from 210deg,#2563eb,#06b6d4,#22c55e,#eab308,#f97316,#2563eb);
+ box-shadow:0 14px 34px rgba(14,77,143,.4)}
+.gerbang-kad img{width:112px;height:112px;border-radius:50%;object-fit:contain;background:#fff;padding:8px}
+.gerbang-kad h1{font-size:34px;margin:16px 0 2px;letter-spacing:.01em;
+ background:linear-gradient(92deg,#0b2a5b,#0e6fd9 45%,#0a8a4d);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gerbang-tagline{margin:0;color:#5b6b7c;font-weight:600;font-size:15px}
+.gerbang-kad .sekolah-nama{display:inline-block;font-weight:800;color:#fff;font-size:19px;margin:16px 0 0;padding:8px 22px;border-radius:999px;
+ background:linear-gradient(92deg,#0e6fd9,#0a8a4d);box-shadow:0 8px 20px rgba(10,138,77,.35)}
+.gerbang-kad .sekolah-nama:empty{display:none}
+.gerbang-cip{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0 2px}
+.gerbang-cip span{font-size:13.5px;font-weight:700;color:#0b4a7a;background:#e8f3ff;border:1.5px solid #bcd9f7;border-radius:999px;padding:6px 13px}
+.gerbang-kad .mesej{color:var(--kelabu);margin:14px 0;font-size:16.5px;line-height:1.55}
+#btnMasterAdmin{background:linear-gradient(92deg,#f59e0b,#f97316)!important;color:#fff!important;border:0!important;font-weight:800;
+ border-radius:16px;box-shadow:0 6px 0 #c2410c,0 16px 30px rgba(249,115,22,.35);transition:transform .12s,box-shadow .12s}
+#btnMasterAdmin:hover{transform:translateY(-2px);box-shadow:0 8px 0 #c2410c,0 20px 34px rgba(249,115,22,.4)}
+#btnMasterAdmin:active{transform:translateY(4px);box-shadow:0 2px 0 #c2410c}
 .gerbang-kad .mesej.ralat{color:var(--merah);font-weight:600}
 #btnGoogle{display:flex;justify-content:center;margin:18px 0 6px;min-height:44px}
 .notis-privasi{background:#f6faf8;border:1px solid #d7e6dc;border-radius:14px;padding:12px 14px;font-size:15px;color:var(--kelabu);margin-top:18px;text-align:left}
@@ -543,9 +568,11 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
 <div id="bannerLesen" hidden></div>
 <div id="gerbang" role="dialog" aria-modal="true" aria-labelledby="gerbangTajuk">
  <div class="gerbang-kad">
-  <img id="gerbangLogo" src="icon-192.png" alt="Logo sekolah">
+  <span class="gerbang-logo-bingkai"><img id="gerbangLogo" src="icon-192.png" alt="Logo sekolah"></span>
   <h1 id="gerbangTajuk">Jadual Ganti Pro</h1>
+  <p class="gerbang-tagline">Jadual waktu &amp; guru ganti, terus dari fail aSc sekolah anda</p>
   <p class="sekolah-nama" id="gerbangSekolah"></p>
+  <div class="gerbang-cip"><span>📅 Jadual Guru &amp; Kelas</span><span>⚡ Relief Automatik</span><span>🎨 21 Design</span><span>🖨️ Cetak A4</span></div>
   <p class="mesej" id="gerbangMesej">Sedang menyemak link sekolah anda…</p>
   <div id="btnGoogle"></div>
   <div id="gerbangMaster" hidden>
@@ -842,6 +869,13 @@ try{ localStorage.removeItem('relief_masa_kekal_v1'); }catch{}
 try{ navigator.storage?.persist?.(); }catch{}
 const tidakHadir=new Set();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Tarikh paparan format Malaysia: 2027-01-26 -> 26 Januari 2027. */
+const NAMA_BULAN=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+function fmtTarikh(t){
+  const m=String(t||'').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(!m) return String(t||'');
+  return Number(m[3])+' '+NAMA_BULAN[Number(m[2])-1]+' '+m[1];
+}
 
 let DATA = null;          // {guru:[{nama,singkat}], hari:[], waktu:{}, free:{hari|waktu:[singkat]}, kelas:[{hari,waktu,kelas,subjek,guru}]}
 let barisRelief = [];
@@ -1842,7 +1876,7 @@ function tunjukBannerLesen(lesen) {
   const b = $('bannerLesen');
   if (lesen && lesen.hidup && lesen.hampirTamat) {
     b.textContent = '⚠️ Tempoh ' + (lesen.keadaan === 'TRIAL' ? 'percubaan percuma' : 'lesen') +
-      ' sekolah anda tamat pada ' + lesen.tarikhTamat + ' (' + lesen.bakiHari +
+      ' sekolah anda tamat pada ' + fmtTarikh(lesen.tarikhTamat) + ' (' + lesen.bakiHari +
       ' hari lagi). Untuk sambung, bank in ' + BAYARAN.harga + ' ke akaun ' + BAYARAN.bank + ' ' +
       BAYARAN.noAkaun + ' (' + BAYARAN.namaAkaun + '), kemudian ';
     const pautan = document.createElement('a');
@@ -1895,7 +1929,7 @@ function gunaDataSekolah(j) {
   const s = $('statusData');
   s.textContent = s.textContent.replace(' Tekan kotak di atas untuk tukar fail.', '') +
     (j.rozTerkiniNama ? ' Fail terkini: ' + j.rozTerkiniNama +
-      (j.rozTerkiniTarikh ? ' (upload ' + j.rozTerkiniTarikh + ')' : '') + '.' : '') +
+      (j.rozTerkiniTarikh ? ' (upload ' + fmtTarikh(j.rozTerkiniTarikh) + ')' : '') + '.' : '') +
     (bolehUploadRoz() ? ' Tekan kotak di atas untuk tukar fail.' : '');
 }
 function kosongkanData(mesej) {
@@ -2060,7 +2094,7 @@ function lukisSenaraiPenggunaMaster(senarai) {
     String(a.emel).localeCompare(String(b.emel)));
   $('senaraiPenggunaMaster').innerHTML = '<table><tr><th>Pengguna</th><th>Status</th><th>Tindakan</th></tr>' +
     susun.map(x => '<tr><td><b>' + esc(x.emel) + '</b>' + (x.nama ? '<br><small>' + esc(x.nama) + '</small>' : '') +
-      '<br><small>Daftar: ' + esc(x.tarikhDaftar) + '</small></td>' +
+      '<br><small>Daftar: ' + esc(fmtTarikh(x.tarikhDaftar)) + '</small></td>' +
       '<td>' + tagStatus(x.status) + '</td><td>' +
       (String(x.status).toUpperCase() !== 'AKTIF' ? '<button data-master-lulus="' + esc(x.emel) + '">✔ Luluskan</button>' : '') +
       (String(x.status).toUpperCase() !== 'SEKAT' ? '<button class="amaran" data-master-sekat="' + esc(x.emel) + '">Sekat</button>' : '') +
@@ -2209,7 +2243,7 @@ async function mulaGerbang() {
     if (j.lesen.hampirTamat) tunjukPanelBayaran(j.lesen);
     $('gerbangMaster').hidden = false;
     mesejGerbang('Log masuk dengan akaun Gmail atau DELIMa anda untuk guna app ini. Master Admin sekolah tekan butang Master Admin di bawah.' +
-      (j.lesen.keadaan === 'TRIAL' ? ' Sekolah anda dalam tempoh percubaan percuma hingga ' + j.lesen.tarikhTamat + '.' : ''));
+      (j.lesen.keadaan === 'TRIAL' ? ' Sekolah anda dalam tempoh percubaan percuma hingga ' + fmtTarikh(j.lesen.tarikhTamat) + '.' : ''));
     mulaGoogle();
     // Sesi master dalam sessionStorage dipulihkan dahulu; jika kata
     // laluan sudah tidak sah, kembali ke gerbang seperti biasa.
@@ -2359,9 +2393,9 @@ function lukisSenaraiSekolah(senarai) {
   $('senaraiSekolahPemilik').innerHTML = '<table><tr><th>Kod / Sekolah</th><th>Tempoh</th><th>Status</th><th>Tindakan</th></tr>' +
     senarai.map(x => '<tr><td><b>' + esc(x.kod) + '</b><br>' + esc(x.nama) +
       (x.namaRujukan && x.namaRujukan !== x.nama ? '<br><small>Dalam .roz: ' + esc(x.namaRujukan) + '</small>' : '') +
-      '<br><small>.roz terkini: ' + (x.rozTerkiniNama ? esc(x.rozTerkiniNama) + ' (' + esc(x.rozTerkiniTarikh) + ')' : 'belum upload') + '</small>' +
+      '<br><small>.roz terkini: ' + (x.rozTerkiniNama ? esc(x.rozTerkiniNama) + ' (' + esc(fmtTarikh(x.rozTerkiniTarikh)) + ')' : 'belum upload') + '</small>' +
       '<br><small>' + esc(linkSekolah(x.kod)) + '</small></td>' +
-      '<td>' + esc(x.tarikhMula) + ' →<br><b>' + esc(x.tarikhTamat) + '</b></td>' +
+      '<td>' + esc(fmtTarikh(x.tarikhMula)) + ' →<br><b>' + esc(fmtTarikh(x.tarikhTamat)) + '</b></td>' +
       '<td>' + tagStatus(x.status) + '</td>' +
       '<td><button class="kedua" data-salin="' + esc(x.kod) + '">📋 Salin link</button>' +
       '<button class="kedua" data-tukar-rujukan="' + esc(x.kod) + '" data-nama-rujukan="' + esc(x.namaRujukan || '') + '">🏷️ Nama Rujukan</button>' +
@@ -2378,7 +2412,7 @@ function lukisSenaraiPengguna(senarai) {
     (String(b.status).toUpperCase() === 'MENUNGGU') - (String(a.status).toUpperCase() === 'MENUNGGU'));
   $('senaraiPenggunaPemilik').innerHTML = '<table><tr><th>Emel</th><th>Sekolah</th><th>Status</th><th>Tindakan</th></tr>' +
     susun.map(x => '<tr><td><b>' + esc(x.emel) + '</b>' + (x.nama ? '<br><small>' + esc(x.nama) + '</small>' : '') +
-      '<br><small>Daftar: ' + esc(x.tarikhDaftar) + '</small></td><td>' + esc(x.kod) + '</td>' +
+      '<br><small>Daftar: ' + esc(fmtTarikh(x.tarikhDaftar)) + '</small></td><td>' + esc(x.kod) + '</td>' +
       '<td>' + tagStatus(x.status) + '</td><td>' +
       (String(x.status).toUpperCase() !== 'AKTIF' ? '<button data-lulus="' + esc(x.emel) + '">✔ Luluskan</button>' : '') +
       (String(x.status).toUpperCase() !== 'SEKAT' ? '<button class="amaran" data-sekat-pengguna="' + esc(x.emel) + '">Sekat</button>' : '') +
@@ -2387,7 +2421,7 @@ function lukisSenaraiPengguna(senarai) {
 function lukisSenaraiRoz(senarai) {
   if (!senarai.length) { $('senaraiRozPemilik').innerHTML = '<p class="bantu">Belum ada fail .roz diupload.</p>'; return; }
   $('senaraiRozPemilik').innerHTML = '<table><tr><th>Tarikh</th><th>Sekolah</th><th>Fail</th><th>Pengupload</th></tr>' +
-    senarai.map(x => '<tr><td>' + esc(x.tarikh) + '</td><td>' + esc(x.kod) + '</td><td>' +
+    senarai.map(x => '<tr><td>' + esc(fmtTarikh(x.tarikh)) + '</td><td>' + esc(x.kod) + '</td><td>' +
       (x.pautan ? '<a href="' + esc(x.pautan) + '" target="_blank" rel="noopener">' + esc(x.namaFail) + '</a>' : esc(x.namaFail)) +
       '</td><td>' + esc(x.emel) + '</td></tr>').join('') + '</table>';
 }
@@ -2417,7 +2451,7 @@ $('borangDaftarSekolah').addEventListener('submit', async e => {
       nama: $('daftarNama').value.trim(),
       namaRujukan: $('daftarNamaRujukan').value.trim(),
     });
-    toast('✅ Sekolah didaftarkan — trial percuma hingga ' + j.lesen.tarikhTamat);
+    toast('✅ Sekolah didaftarkan — trial percuma hingga ' + fmtTarikh(j.lesen.tarikhTamat));
     e.target.reset();
     muatPanelPemilik();
   } catch (err) { toast('❌ ' + err.message); }
@@ -2438,7 +2472,7 @@ $('panelPemilik').addEventListener('click', async e => {
       toast('🏷️ Nama rujukan sekolah dikemas kini'); muatPanelPemilik();
     }
     else if (b.dataset.muatTurunRoz) { toast('⏳ Sedang menyediakan fail .roz…'); simpanFailRoz(await apiPemilik('muatTurunRoz', { kod: b.dataset.muatTurunRoz })); toast('✅ Fail .roz dimuat turun'); }
-    else if (b.dataset.lanjut) { const j = await apiPemilik('lanjutExpired', { kod: b.dataset.lanjut, bulan: 12 }); toast('✅ Tempoh dilanjutkan hingga ' + j.lesen.tarikhTamat); muatPanelPemilik(); }
+    else if (b.dataset.lanjut) { const j = await apiPemilik('lanjutExpired', { kod: b.dataset.lanjut, bulan: 12 }); toast('✅ Tempoh dilanjutkan hingga ' + fmtTarikh(j.lesen.tarikhTamat)); muatPanelPemilik(); }
     else if (b.dataset.sekat) { await apiPemilik('sekatSekolah', { kod: b.dataset.sekat, sekat: true }); toast('🔒 Sekolah disekat'); muatPanelPemilik(); }
     else if (b.dataset.nyahsekat) { await apiPemilik('sekatSekolah', { kod: b.dataset.nyahsekat, sekat: false }); toast('🔓 Sekatan dibuka'); muatPanelPemilik(); }
     else if (b.dataset.lulus) { await apiPemilik('lulusPengguna', { emel: b.dataset.lulus }); toast('✔ Pengguna diluluskan'); muatPanelPemilik(); }
