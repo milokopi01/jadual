@@ -120,6 +120,9 @@ td select{width:100%;font-size:17px;padding:10px}
 .c-perlu{background:#7a1f17;color:#fff;font-weight:700;cursor:pointer}
 .c-perlu.ok{background:#2c8a6e}
 .c-perlu.aktif{outline:4px solid var(--kuning)}
+.kotak-relief.serlah-belum{outline:4px solid #dc2626;outline-offset:-4px;animation:serlahBelum 1s ease-in-out 6}
+@keyframes serlahBelum{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.0)}50%{box-shadow:0 0 0 6px rgba(220,38,38,.55)}}
+#analisisRelief{margin-top:22px}
 .kotak-relief{position:relative;padding:5px 28px 5px 4px;min-height:54px;display:flex;flex-direction:column;justify-content:center;border-radius:6px;cursor:pointer}.kotak-relief:focus-visible{outline:3px solid var(--kuning)}.pilih-slot{position:absolute;right:3px;top:3px;padding:3px 5px;font-size:15px;border-radius:4px;background:var(--hijau2);color:var(--hijau)}.c-sendiri{background:var(--hijau2);color:var(--hijau);cursor:pointer}.c-sendiri small{font-size:11px}
 .c-kosong{background:#f3f3f3}
 .c-tiada{background:repeating-linear-gradient(45deg,#ddd,#ddd 4px,#eee 4px,#eee 8px)}
@@ -771,6 +774,15 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
   <button id="modalOk">OK</button>
  </div>
 </dialog>
+<dialog id="modalBelumGanti" aria-labelledby="belumGantiTajuk">
+ <h3 id="belumGantiTajuk">⚠️ Ada kad belum ada guru ganti</h3>
+ <p id="belumGantiTeks"></p>
+ <div class="baris" style="justify-content:flex-end">
+  <button class="kedua" id="btnBelumBatal">Batal</button>
+  <button class="kedua" id="btnBelumTeruskan">Teruskan juga</button>
+  <button id="btnBelumPergi">Pergi ke kad belum relief</button>
+ </div>
+</dialog>
 <header class="atas">
  <div class="jenama"><div class="logo">🎓</div><div><h1>Sistem Relief Guru</h1><small>Agihan relief pintar · Freeze · Sandaran kecemasan</small></div></div>
  <nav class="tab-bar" role="tablist">
@@ -818,8 +830,11 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
  </div>
 </section>
 <section class="langkah penuh tersembunyi" id="hasil">
+ <h2 class="tiada-cetak"><span class="no">4</span> Matrik Jadual Relief</h2>
+ <div class="tiada-cetak zoom-alat" id="zoomAlat"><button class="kedua" data-zoom="-">－</button><button class="kedua" data-zoom="muat">Muat skrin</button><button class="kedua" data-zoom="+">＋</button><small>Telefon: cubit dengan dua jari untuk zoom</small></div><div style="overflow:auto" class="tiada-cetak grid-wrap" id="gridWrap"><table class="grid" id="grid"></table></div>
+ <div id="analisisRelief">
  <div id="kepalaLaporan"></div><div class="cetak-tajuk"><h2>JADUAL RELIEF GURU</h2></div>
- <h2 class="tiada-cetak"><span class="no">4</span> <span id="tajukHasil">Jadual Relief</span></h2>
+ <h2 class="tiada-cetak"><span class="no">5</span> <span id="tajukHasil">Jadual Relief</span></h2>
  <div class="ringkas tiada-cetak" id="ringkasan"></div>
  <div class="petunjuk tiada-cetak">
   <span><i style="background:#7a1f17"></i>Perlu relief</span>
@@ -829,7 +844,7 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
   <span><i style="background:#5fd3e8"></i>Relief diberi — seret atau tekan untuk pindah</span>
  </div>
  <p class="bantu tiada-cetak" id="arahanGrid"></p>
- <div class="tiada-cetak zoom-alat" id="zoomAlat"><button class="kedua" data-zoom="-">－</button><button class="kedua" data-zoom="muat">Muat skrin</button><button class="kedua" data-zoom="+">＋</button><small>Telefon: cubit dengan dua jari untuk zoom</small></div><div style="overflow:auto" class="tiada-cetak grid-wrap" id="gridWrap"><table class="grid" id="grid"></table></div>
+ </div>
  <div class="baris tiada-cetak" style="margin-top:22px">
   <button class="kedua" id="btnTogolStat" onclick="togolStat()">📊 Statistik jumlah relief setiap guru ▸</button>
  </div>
@@ -1539,8 +1554,8 @@ function lukisJadualLama(){
   const diisi=barisRelief.filter(b=>b.pengganti).length;
   $('ringkasan').innerHTML = `<div><b>${tak.length}</b>Guru tidak hadir</div><div><b>${barisRelief.length}</b>Waktu perlu relief</div><div><b>${diisi}</b>Sudah ada ganti</div><div><b>${barisRelief.length-diisi}</b>Belum ada ganti</div>`;
 }
-let slotAktif=null,jadualTarikh='';
-function lukisJadual(){ lukisJadualLama(); lukisGrid(); lukisTiket(); janaGambar(); simpanRekodSenyap(); lukisStat(); }
+let slotAktif=null,jadualTarikh='',serlahBelum=false;
+function lukisJadual(){ if(!barisRelief.some(b=>!b.pengganti)) serlahBelum=false; lukisJadualLama(); lukisGrid(); lukisTiket(); janaGambar(); simpanRekodSenyap(); lukisStat(); }
 const KUNCI_ZOOM='reliefZoomGrid'+_akhiranKod;
 let zoomGrid=null; // null = lalai (telefon: saiz semula jadi + tatal; komputer: muat skrin), 'muat' = muat semua, nombor = skala pilihan pengguna
 try{const _z=localStorage.getItem(KUNCI_ZOOM); if(_z==='muat') zoomGrid='muat'; else if(_z!==null&&isFinite(+_z)) zoomGrid=Math.min(2.2,Math.max(.3,+_z));}catch(e){}
@@ -1598,7 +1613,7 @@ function lukisGrid(){
       const sendiri=(hariStatus()[g]?.ajarSendiri||[]).includes(w);
       if(sendiri) return `<td class="c-sendiri" role="button" tabindex="0" data-keperluan="${esc(g)}" data-w="${w}" aria-label="Perlu relief ${esc(g)} waktu ${w}" title="Tekan untuk perlukan relief semula">${pelajaran.map(k=>esc(k.kelas)+masaLocengKhas(w,k.kelas)).join('')}<small>AJAR SENDIRI</small></td>`;
       return `<td class="c-perlu ${idx.length&&idx.every(i=>barisRelief[i].pengganti)?'ok':''}" role="button" tabindex="0" data-keperluan="${esc(g)}" data-w="${w}" aria-label="Batalkan relief ${esc(g)} waktu ${w}" title="Tekan untuk batalkan keperluan relief; guru asal mengajar">`+idx.map(i=>{const b=barisRelief[i];
-        return `<div class="kotak-relief c-perlu ${b.pengganti?'ok':''} ${slotAktif===i?'aktif':''}">${kls(b.kelas)}${masaLocengKhas(w,b.kelas)}<small class="subj">${esc(b.pengganti||'?')}</small><button class="pilih-slot" data-slot="${i}" aria-label="Pilih guru ganti ${esc(g)} waktu ${w}" title="Pilih / tukar guru ganti">↗</button></div>`;}).join('')+'</td>';
+        return `<div class="kotak-relief c-perlu ${b.pengganti?'ok':''} ${slotAktif===i?'aktif':''} ${serlahBelum&&!b.pengganti?'serlah-belum':''}">${kls(b.kelas)}${masaLocengKhas(w,b.kelas)}<small class="subj">${esc(b.pengganti||'?')}</small><button class="pilih-slot" data-slot="${i}" aria-label="Pilih guru ganti ${esc(g)} waktu ${w}" title="Pilih / tukar guru ganti">↗</button></div>`;}).join('')+'</td>';
     }).join('')+'</tr>';
   });
   const baki=DATA.guru.filter(g=>!tak.includes(g.singkat));
@@ -1782,21 +1797,54 @@ function janaGambar(){
   x.fillStyle='rgba(255,255,255,.45)'; x.font=F(400,18); x.fillText('Sistem Relief Guru · dijana '+new Date().toLocaleString('ms-MY'),P,H-30);
   c.toBlob(b=>{gambarBlob=b;},'image/png');
 }
-$('btnKongsiGambar').onclick=async()=>{
+$('btnKongsiGambar').onclick=()=>semakBelumGanti(async()=>{
   if(!gambarBlob) return toast('Tiada tiket relief untuk dijadikan gambar');
   const f=new File([gambarBlob],gambarNama,{type:'image/png'});
   if(navigator.canShare?.({files:[f]})){ try{ await navigator.share({files:[f],title:gambarNama.replace('.png',''),text:'Jadual Relief '+labelTarikh().penuh}); return; }catch(err){ if(err.name==='AbortError') return; } }
   muatTurunGambar(); toast('Peranti ini tidak menyokong kongsi terus — gambar dimuat turun');
-};
+});
 function muatTurunGambar(){ if(!gambarBlob) return toast('Tiada tiket relief untuk dijadikan gambar');
   const u=URL.createObjectURL(gambarBlob),a=document.createElement('a'); a.href=u; a.download=gambarNama; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),30000); }
-$('btnMuatGambar').onclick=muatTurunGambar;
+$('btnMuatGambar').onclick=()=>semakBelumGanti(muatTurunGambar);
 $('kpSimpan').onclick=()=>{ const k=kepala(); Object.entries(KP_MEDAN).forEach(([f,id])=>k[f]=$(id).value.trim()); tetapan.kepala=k; simpanTetapan(); lukisKepala(); if(barisRelief.length) lukisJadual(); toast('✅ Kepala surat disimpan'); };
 $('kpBuangLogo').onclick=()=>{ tetapan.kepala={...kepala(),logo:''}; simpanTetapan(); $('kpLogo').value=''; lukisKepala(); if(barisRelief.length) lukisJadual(); if(pratontonSemasa.length)pratontonJadual(pratontonSemasa[0].jenis,pratontonSemasa.map(x=>x.id),false); };
 $('kpLogo').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ const im=new Image(); im.onload=()=>{ const m=240,sk=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas'); c.width=Math.round(im.width*sk); c.height=Math.round(im.height*sk); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   tetapan.kepala={...kepala(),logo:c.toDataURL('image/png')}; simpanTetapan(); lukisKepala(); if(barisRelief.length) lukisJadual(); if(pratontonSemasa.length)pratontonJadual(pratontonSemasa[0].jenis,pratontonSemasa.map(x=>x.id),false); toast('✅ Logo disimpan'); }; im.src=r.result; }; r.readAsDataURL(f); };
 isiBorangKepala();
-function cetak(mod){ document.body.classList.add(mod); setTimeout(()=>{ window.print(); document.body.classList.remove(mod); },50); }
+/* Semakan sebelum cetak/save/kongsi laporan: jika ada kad belum
+   ada guru ganti, beri pilihan pergi ke kad itu atau teruskan.
+   Semua kad sudah ada ganti: terus jalan tanpa popup. */
+function pergiKadBelumGanti(){
+  const i=barisRelief.findIndex(b=>!b.pengganti);
+  if(i<0) return;
+  serlahBelum=true; slotAktif=i; lukisGrid();
+  const wr=$('gridWrap');
+  requestAnimationFrame(()=>{
+    if(wr) wr.scrollIntoView({behavior:'smooth',block:'start'});
+    const btn=$('grid').querySelector(`[data-slot="${i}"]`);
+    const sel=btn&&btn.closest('td');
+    if(wr&&sel){
+      // Tatal dalam matrik ke kad pertama belum ganti; zoom
+      // pilihan pengguna tidak diubah.
+      const rSel=sel.getBoundingClientRect(), rWr=wr.getBoundingClientRect();
+      wr.scrollLeft+=rSel.left-rWr.left-wr.clientWidth/2+rSel.width/2;
+      wr.scrollTop+=rSel.top-rWr.top-wr.clientHeight/2+rSel.height/2;
+    }
+    toast('⚠️ Kad belum ada guru ganti diserlahkan merah — tekan ↗ kemudian petak kuning guru free.');
+  });
+}
+function semakBelumGanti(teruskan){
+  const belum=barisRelief.filter(b=>!b.pengganti).length;
+  if(!belum){ teruskan(); return; }
+  const dlg=$('modalBelumGanti');
+  $('belumGantiTeks').textContent=`Masih ada ${belum} kad relief belum ada guru ganti. Semak dahulu supaya tiada kelas tercicir, atau teruskan juga jika anda pasti.`;
+  $('btnBelumPergi').onclick=()=>{ dlg.close(); pergiKadBelumGanti(); };
+  $('btnBelumTeruskan').onclick=()=>{ dlg.close(); teruskan(); };
+  $('btnBelumBatal').onclick=()=>dlg.close();
+  dlg.oncancel=()=>{};
+  if(!dlg.open) dlg.showModal();
+}
+function cetak(mod){ semakBelumGanti(()=>{ document.body.classList.add(mod); setTimeout(()=>{ window.print(); document.body.classList.remove(mod); },50); }); }
 $('jadual').addEventListener('change',e=>{ if(e.target.dataset.i!==undefined){ const i=+e.target.dataset.i,g=e.target.value;if(g&&!calonSlot(barisRelief[i],i).includes(g)){toast('Guru tidak tersedia pada waktu ini');return lukisJadual();}barisRelief[i].pengganti=g;lukisJadual(); }});
 function binaSelamat(auto){
   const b=$(auto?'btnAuto':'btnManual'), asal=b.textContent;
@@ -1818,14 +1866,14 @@ $('btnWA').onclick=()=>{
   navigator.clipboard.writeText(t).then(()=>toast('📋 Disalin! Tampal dalam WhatsApp')).catch(()=>modalMinta('Salin teks ini', '', t));
 };
 function bacaRekod(){ try{return JSON.parse(localStorage.getItem(KUNCI_REKOD))||[];}catch{return [];} }
-$('btnSimpan').onclick=()=>{
+$('btnSimpan').onclick=()=>semakBelumGanti(()=>{
   const tarikh=$('tarikh').value;
   const baru = barisRelief.map(b=>({tarikh,hari:b.hari,waktu:b.waktu,kelas:b.kelas,subjek:b.subjek,guruAsal:nama(b.guruAsal),pengganti:b.pengganti,namaPengganti:b.pengganti?nama(b.pengganti):''}));
   const rekod = bacaRekod().filter(r=>r.tarikh!==tarikh).concat(baru);
   localStorage.setItem(KUNCI_REKOD,JSON.stringify(rekod));
   toast('✔ Rekod disimpan dalam peranti ini');
   lukisStat();
-};
+});
 function simpanRekodSenyap(){
   const tarikh=$('tarikh').value; if(!tarikh||jadualTarikh!==tarikh) return;
   const baru = barisRelief.map(b=>({tarikh,hari:b.hari,waktu:b.waktu,kelas:b.kelas,subjek:b.subjek,guruAsal:nama(b.guruAsal),pengganti:b.pengganti,namaPengganti:b.pengganti?nama(b.pengganti):''}));
@@ -1965,7 +2013,7 @@ function lukisWA(){
 function hantar(i){const x=antrian[i],n=normal(tel[x.g]);if(!n)return;
   const jenis=x.jenis==='sama'?(x.c==='BATAL'?'batal':'asal'):x.jenis;
   window.open('https://wa.me/'+n+'?text='+encodeURIComponent(kad(x.g,x.l,jenis)),'_blank');rekod(x);lukisWA();}
-$('btnWA').onclick=()=>{ if(!barisRelief.length){toast('Tiada relief untuk dihantar');return;} sediakan(); $('waPra').hidden=true; lukisWA(); $('dlgWA').showModal(); };
+$('btnWA').onclick=()=>{ if(!barisRelief.length){toast('Tiada relief untuk dihantar');return;} semakBelumGanti(()=>{ sediakan(); $('waPra').hidden=true; lukisWA(); $('dlgWA').showModal(); }); };
 $('waMula').onclick=()=>{const i=antrian.findIndex(x=>x.jenis!=='sama'&&normal(tel[x.g]));if(i>=0)hantar(i);};
 $('waSenarai').addEventListener('click',e=>{const b=e.target.closest('[data-wa]');if(b)hantar(+b.dataset.wa);});
 $('waPrev').onclick=()=>{const x=antrian.find(x=>x.l.length)||antrian[0];if(!x)return;const p=$('waPra');p.hidden=!p.hidden;p.textContent=kad(x.g,x.l,x.jenis==='sama'?'asal':x.jenis);};
@@ -2652,7 +2700,7 @@ async function kiraReliefServer(auto) {
   calonCache = j.calon || {};
   rakanCache = j.rakan || {};
   jadualTarikh = $('tarikh').value;
-  slotAktif = null;
+  slotAktif = null; serlahBelum = false;
   lukisJadual();
   $('hasil').classList.remove('tersembunyi');
   // Terus paparkan matrik jadual relief (Susun Automatik dan Pilih

@@ -1,3 +1,20 @@
+v3.4: analisis relief di bawah matrik — kepala laporan,
+Jadual Relief tarikh, 4 kad statistik, legenda dan arahan
+kini di bawah matrik jadual, supaya sebelum print/save
+baru nampak analisis dan tiada kad tercicir. Susunan page
+relief: langkah susun, matrik, analisis, statistik,
+butang cetak/save/WhatsApp, tiket. Cetakan laporan kekal
+kepala di atas senarai relief.
+Semakan kad belum ganti: tekan Cetak Laporan, Cetak
+Tiket, Kongsi Gambar, Muat Turun Gambar, Hantar WhatsApp
+atau Simpan Rekod — jika ada kad belum ada guru ganti,
+popup papar bilangan kad dengan pilihan Pergi ke kad
+belum relief (tatal ke matrik, kad belum ganti diserlah
+merah, zoom pilihan pengguna tidak diubah), Teruskan
+juga, atau Batal. Semua kad sudah ada ganti: terus
+cetak/save tanpa popup. Code.gs tidak berubah, tiada
+deploy backend perlu.
+
 v3.3: sesi kekal mesra pengguna — log masuk Gmail sekali
 sahaja, pelayan keluarkan token sesi peranti 30 hari
 (database simpan hash token sahaja, token Google asal tidak
