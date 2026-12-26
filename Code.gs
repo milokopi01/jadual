@@ -23,6 +23,7 @@ const NAMA_SHEET = 'Database Jadual Ganti Pro';
 const GOOGLE_CLIENT_ID = '977378378749-9mju3mnfmfa7gtihb7l5hfj04hlduimn.apps.googleusercontent.com';
 const ZON_MASA = 'Asia/Kuala_Lumpur';
 const HARGA_SETAHUN = 30; // RM30 satu sekolah setahun
+const HAD_PENGGUNA_AUTO_AKTIF = 10; // 10 akaun Gmail pertama setiap sekolah terus AKTIF
 /* Kata laluan TIDAK ditulis dalam kod. Nilai kata laluan pemilik dan
    kata laluan admin default sekolah baharu duduk dalam tab KEY
    database sahaja (baris kedua), diisi pemilik masa setup. */
@@ -199,6 +200,29 @@ function rekodPengguna_(emel) {
   emel = String(emel || '').toLowerCase();
   return bacaTab_('PENGGUNA').find(r => String(r.emel).toLowerCase() === emel) || null;
 }
+/* Pengguna Gmail sesebuah sekolah ikut turutan baris pendaftaran.
+   Emel pemilik tidak dikira dalam had auto-aktif sekolah. */
+function penggunaSekolah_(kod) {
+  kod = String(kod || '').trim().toUpperCase();
+  return bacaTab_('PENGGUNA').filter(p =>
+    String(p.kod).toUpperCase() === kod &&
+    String(p.emel).toLowerCase() !== EMEL_PEMILIK);
+}
+/* Peraturan baharu v2.6: pengguna sedia ada yang MENUNGGU tetapi
+   berada dalam 10 akaun pertama sekolahnya menjadi AKTIF. Hanya
+   sekolah berkenaan disentuh; status SEKAT tidak diubah dan
+   pengguna ke-11 dan seterusnya kekal MENUNGGU. Pemanggil yang
+   mengubah data mesti pegang kunci skrip. */
+function aktifkanMenungguDalamHad_(kod) {
+  const senarai = penggunaSekolah_(kod);
+  senarai.slice(0, HAD_PENGGUNA_AUTO_AKTIF).forEach(p => {
+    if (String(p.status).toUpperCase() === 'MENUNGGU') {
+      kemasKiniBaris_('PENGGUNA', p._baris, { status: 'AKTIF' });
+      p.status = 'AKTIF';
+    }
+  });
+  return senarai;
+}
 /* Peranan log masuk Gmail: PEMILIK (emel pemilik) atau PENGGUNA.
    Master Admin sekolah BUKAN peranan emel — tiada Master Admin
    berdaftar dan tiada emel master. Sesiapa yang ada kata laluan
@@ -208,15 +232,25 @@ function perananPengguna_(emel) {
   return emel === EMEL_PEMILIK ? 'PEMILIK' : 'PENGGUNA';
 }
 /* Sahkan pengguna Gmail boleh guna app sekolah ini. Pulang peranan.
-   Pemilik terus dibenarkan; pengguna biasa mesti AKTIF (3 pengguna
+   Pemilik terus dibenarkan; pengguna biasa mesti AKTIF (10 pengguna
    pertama sekolah terus AKTIF, seterusnya Master Admin sahkan). */
 function pastikanPenggunaAktif_(emel, rekod) {
   const peranan = perananPengguna_(emel);
   if (peranan !== 'PENGGUNA') return peranan;
-  const p = rekodPengguna_(emel);
-  if (!p) throw 'Akaun anda belum berdaftar untuk sekolah ini. Sila log masuk dahulu; jika anda bukan antara 3 pengguna pertama sekolah ini, Master Admin sekolah perlu sahkan akaun anda.';
+  let p = rekodPengguna_(emel);
+  if (!p) throw 'Akaun anda belum berdaftar untuk sekolah ini. Sila log masuk dahulu; jika anda bukan antara 10 pengguna pertama sekolah ini, Master Admin sekolah perlu sahkan akaun anda.';
   if (String(p.kod).toUpperCase() !== String(rekod.kod).toUpperCase())
     throw 'Emel anda berdaftar untuk sekolah lain. Sila hubungi pemilik app.';
+  if (String(p.status).toUpperCase() === 'MENUNGGU') {
+    // Semakan status turut kuatkuasakan peraturan 10 pertama untuk
+    // rekod lama, terhad kepada sekolah pengguna ini sahaja.
+    const kunci = LockService.getScriptLock();
+    kunci.waitLock(20000);
+    try {
+      aktifkanMenungguDalamHad_(rekod.kod);
+      p = rekodPengguna_(emel);
+    } finally { kunci.releaseLock(); }
+  }
   if (String(p.status).toUpperCase() === 'MENUNGGU')
     throw 'Akaun anda masih menunggu pengesahan Master Admin sekolah anda. Sila cuba lagi selepas disahkan.';
   if (String(p.status).toUpperCase() !== 'AKTIF')
@@ -380,23 +414,29 @@ function tindakanLogMasuk_(data) {
   const { emel, nama } = sahkanToken_(data.idToken);
   const peranan = perananPengguna_(emel);
   // Pemilik yang log masuk Gmail pada link sekolah terus AKTIF dan
-  // tidak dikira dalam 3 pengguna pertama sekolah itu.
+  // tidak dikira dalam 10 pengguna pertama sekolah itu.
   if (peranan === 'PEMILIK') return { emel, nama, status: 'AKTIF', peranan, lesen };
   const kunci = LockService.getScriptLock();
   kunci.waitLock(20000);
   try {
     let p = rekodPengguna_(emel);
     if (!p) {
-      // 3 pengguna pertama sekolah ini terus AKTIF tanpa pengesahan;
-      // pengguna ke-4 dan seterusnya MENUNGGU pengesahan Master
+      // 10 pengguna pertama sekolah ini terus AKTIF tanpa pengesahan;
+      // pengguna ke-11 dan seterusnya MENUNGGU pengesahan Master
       // Admin. Kiraan dalam kunci supaya log masuk serentak tidak
-      // terlepas had 3 orang.
-      const bilangan = bacaTab_('PENGGUNA')
-        .filter(x => String(x.kod).toUpperCase() === kod).length;
-      tambahBaris_('PENGGUNA', [emel, kod, bilangan < 3 ? 'AKTIF' : 'MENUNGGU', hariIni_(), nama]);
+      // terlepas had 10 orang.
+      const bilangan = penggunaSekolah_(kod).length;
+      tambahBaris_('PENGGUNA', [emel, kod,
+        bilangan < HAD_PENGGUNA_AUTO_AKTIF ? 'AKTIF' : 'MENUNGGU',
+        hariIni_(), nama]);
       p = rekodPengguna_(emel);
     } else if (String(p.kod).toUpperCase() !== kod) {
       throw 'Emel anda berdaftar untuk sekolah lain. Sila hubungi pemilik app.';
+    } else {
+      // Rekod lama sekolah ini: MENUNGGU dalam 10 pertama jadi AKTIF
+      // serta-merta; SEKAT dan pengguna ke-11 ke atas tidak diubah.
+      aktifkanMenungguDalamHad_(kod);
+      p = rekodPengguna_(emel);
     }
     return { emel, nama: nama || p.nama, status: String(p.status).toUpperCase(), peranan, lesen };
   } finally { kunci.releaseLock(); }
@@ -498,8 +538,14 @@ function tindakanAmbilDataSekolah_(data) {
 function tindakanSenaraiPenggunaSekolah_(data) {
   const kod = String(data.kod || '').trim().toUpperCase();
   const { lesen, peranan } = pastikanRekodMasterAtauPemilik_(data, kod);
-  const pengguna = bacaTab_('PENGGUNA')
-    .filter(p => String(p.kod).toUpperCase() === kod).map(buangBaris_);
+  // Senarai master turut cerminkan peraturan 10 pertama untuk rekod
+  // lama sekolah ini sahaja, walaupun pengguna belum log masuk semula.
+  const kunci = LockService.getScriptLock();
+  kunci.waitLock(20000);
+  let pengguna;
+  try {
+    pengguna = aktifkanMenungguDalamHad_(kod).map(buangBaris_);
+  } finally { kunci.releaseLock(); }
   return { pengguna, lesen, peranan };
 }
 function tindakanStatusPenggunaSekolah_(data, status) {

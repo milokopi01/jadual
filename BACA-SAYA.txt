@@ -1,3 +1,10 @@
+v2.6: 10 akaun Gmail pertama setiap sekolah terus AKTIF tanpa
+pengesahan Master Admin; pengguna ke-11 dan seterusnya MENUNGGU
+pengesahan. Pengguna lama yang MENUNGGU dalam 10 pertama sekolahnya
+menjadi AKTIF semasa log masuk semula, semakan status, atau senarai
+pengguna Master Admin dibuka; status SEKAT tidak diubah. Code.gs
+berubah — deploy semula Apps Script (New version, URL sama).
+
 v2.5: keselamatan panel master — log masuk emel biasa sembunyikan panel Master Admin dan bersihkan sesi master lama; panel hanya sesi Master Admin sekolah atau pemilik; keluar mod master panel hilang serta-merta.
 v2.4: paparan telefon mesra pengguna — bar bawah tetap
 Relief | Jadual | Tetapan, butang besar mesra jari, relief ikut
@@ -86,8 +93,8 @@ CARA APP BERFUNGSI
   tengok jadual/relief penuh. Kata laluan admin default seperti yang
   Naim tetapkan (dalam database sahaja); Master Admin boleh tukar
   dari panel Master Admin sekolah dalam app.
-- Guru log masuk dengan akaun Gmail atau DELIMa. 3 pengguna pertama
-  sekolah itu terus AKTIF tanpa pengesahan. Pengguna ke-4 dan
+- Guru log masuk dengan akaun Gmail atau DELIMa. 10 pengguna pertama
+  sekolah itu terus AKTIF tanpa pengesahan. Pengguna ke-11 dan
   seterusnya status MENUNGGU sehingga Master Admin sahkan. Lepas
   disahkan, guru terus guna jadual dan relief dari .roz terkini yang
   Master Admin telah upload, tanpa upload sendiri.
@@ -215,8 +222,8 @@ LANGKAH 5 — Daftar sekolah pertama dan uji
    dalam .roz tidak sama dengan nama rujukan link, app tunjuk nama
    tepat dalam .roz — tekan "Guna Nama Dalam .roz Ini" dan upload
    semula fail yang sama.
-6. Guru-guru buka link yang sama dan log masuk Gmail/DELIMa. 3
-   pengguna pertama terus boleh guna; pengguna ke-4 dan seterusnya
+6. Guru-guru buka link yang sama dan log masuk Gmail/DELIMa. 10
+   pengguna pertama terus boleh guna; pengguna ke-11 dan seterusnya
    Master Admin sahkan dari panel Master Admin sekolah. Lepas
    disahkan, guru terus nampak jadual terkini tanpa upload sendiri.
 7. Semak jadual guru, kelas, bilik khas, relief automatik/manual dan
@@ -233,7 +240,7 @@ PERKARA YANG BELUM DAPAT DIUJI TANPA AKAUN SEBENAR NAIM
 ------------------------------------------------------
 Kod ini telah diuji di komputer pembangunan: parser dan enjin relief
 di pelayan hasilkan data yang sama dengan app semasa untuk semua fail
-.roz sebenar yang ada, dan logik lesen/trial/expired/3 pengguna pertama/pengesahan Master Admin sekolah/
+.roz sebenar yang ada, dan logik lesen/trial/expired/10 pengguna pertama/pengesahan Master Admin sekolah/
 penolakan .roz sekolah lain lulus ujian automatik dengan pelayan olok-olok.
 Yang belum dapat diuji sehingga setup di atas siap:
 - log masuk Gmail/DELIMa sebenar dan kelulusan pengguna sebenar,

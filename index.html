@@ -828,7 +828,7 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
 <section id="panelMaster" hidden>
  <div class="master-kad">
   <h2>👑 Panel Master Admin Sekolah</h2>
-  <p class="bantu">Anda Master Admin sekolah ini (masuk dengan kata laluan admin sekolah). Upload fail jadual terkini dalam <b>Data &amp; Tetapan</b>, upload logo/icon sekolah di bawah supaya logo itu dipakai pada gerbang, kepala surat, jadual dan cetakan semua pengguna sekolah ini, dan sahkan pengguna sekolah anda di bawah — 3 pengguna pertama terus boleh guna, pengguna ke-4 dan seterusnya perlu pengesahan anda. Pengguna yang disahkan terus guna jadual terkini tanpa upload sendiri.</p>
+  <p class="bantu">Anda Master Admin sekolah ini (masuk dengan kata laluan admin sekolah). Upload fail jadual terkini dalam <b>Data &amp; Tetapan</b>, upload logo/icon sekolah di bawah supaya logo itu dipakai pada gerbang, kepala surat, jadual dan cetakan semua pengguna sekolah ini, dan sahkan pengguna sekolah anda di bawah — 10 pengguna pertama terus boleh guna, pengguna ke-11 dan seterusnya perlu pengesahan anda. Pengguna yang disahkan terus guna jadual terkini tanpa upload sendiri.</p>
   <div class="baris">
    <button class="kedua" id="btnSegarMaster">↻ Segarkan senarai pengguna</button>
    <button class="kedua" id="btnMuatTurunRoz">⬇️ Muat Turun Fail Jadual Terkini</button>
@@ -864,7 +864,7 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
    <label>Nama tepat dalam fail jadual<input id="daftarNamaRujukan" placeholder="SEKOLAH KEBANGSAAN SELAMA (K)" style="min-width:280px"></label>
    <button type="submit">Daftar (trial sebulan)</button>
   </form>
-  <p class="bantu" style="margin-top:10px">Nama tepat dalam fail jadual penting: upload hanya diterima jika nama sekolah dalam fail jadual sama dengan nama ini. Singkatan seperti SK / SEKOLAH KEBANGSAAN disamakan automatik. Jika nama tidak sama, app akan maklumkan nama tepat dalam fail jadual itu dan Master Admin boleh set nama rujukan ikut fail tersebut. Sekolah baharu dapat kata laluan admin default dari database — beri kata laluan itu kepada Master Admin sekolah; dia masuk dengan kata laluan itu sahaja, tanpa Gmail, untuk upload fail jadual dan sahkan pengguna. 3 pengguna pertama sekolah terus boleh guna; pengguna ke-4 dan seterusnya Master Admin sahkan.</p>
+  <p class="bantu" style="margin-top:10px">Nama tepat dalam fail jadual penting: upload hanya diterima jika nama sekolah dalam fail jadual sama dengan nama ini. Singkatan seperti SK / SEKOLAH KEBANGSAAN disamakan automatik. Jika nama tidak sama, app akan maklumkan nama tepat dalam fail jadual itu dan Master Admin boleh set nama rujukan ikut fail tersebut. Sekolah baharu dapat kata laluan admin default dari database — beri kata laluan itu kepada Master Admin sekolah; dia masuk dengan kata laluan itu sahaja, tanpa Gmail, untuk upload fail jadual dan sahkan pengguna. 10 pengguna pertama sekolah terus boleh guna; pengguna ke-11 dan seterusnya Master Admin sahkan.</p>
  </div>
  <div class="pemilik-kad">
   <h2>🏫 Sekolah berdaftar</h2>
@@ -1823,7 +1823,7 @@ var s=null;try{s=localStorage.getItem('tabRelief'+_akhiranKod)}catch(e){}if(s&&d
 /* ================== GERBANG LESEN, LOG MASUK & PANEL PEMILIK ==================
    Kod sekolah dibaca dari laluan link (…/jadual/KODSEKOLAH).
    Laluan …/jadual/pemilik membuka panel pemilik (kata laluan sahaja).
-   Pengguna log masuk Gmail — 3 pertama terus AKTIF, seterusnya
+   Pengguna log masuk Gmail — 10 pertama terus AKTIF, seterusnya
    Master Admin sahkan. Master Admin = kata laluan admin sekolah
    sahaja, tanpa Gmail. Semua semakan lesen, expired dan nama
    sekolah dalam fail jadual dibuat di pelayan — app ini cuma paparan. */
@@ -2020,7 +2020,7 @@ async function selepasLogMasukSekolah() {
       muatDataSekolah();
     }
     else if (j.status === 'MENUNGGU')
-      mesejGerbang('⏳ Akaun ' + j.emel + ' sedang menunggu pengesahan Master Admin sekolah anda. 3 pengguna pertama sekolah ini terus boleh guna; pengguna seterusnya perlu disahkan oleh Master Admin. Sila cuba log masuk semula selepas disahkan.');
+      mesejGerbang('⏳ Akaun ' + j.emel + ' sedang menunggu pengesahan Master Admin sekolah anda. 10 pengguna pertama sekolah ini terus boleh guna; pengguna ke-11 dan seterusnya perlu disahkan oleh Master Admin. Sila cuba log masuk semula selepas disahkan.');
     else mesejGerbang('Akaun anda telah disekat. Sila hubungi Master Admin sekolah anda.', true);
   } catch (err) { mesejGerbang(err.message, true); }
 }
@@ -2140,7 +2140,7 @@ async function muatPanelMaster() {
 }
 function lukisSenaraiPenggunaMaster(senarai) {
   if (!senarai.length) {
-    $('senaraiPenggunaMaster').innerHTML = '<p class="bantu">Belum ada pengguna log masuk. Beri link sekolah ini kepada guru-guru anda; 3 pengguna pertama terus boleh guna, pengguna seterusnya anda sahkan di sini.</p>';
+    $('senaraiPenggunaMaster').innerHTML = '<p class="bantu">Belum ada pengguna log masuk. Beri link sekolah ini kepada guru-guru anda; 10 pengguna pertama terus boleh guna, pengguna ke-11 dan seterusnya anda sahkan di sini.</p>';
     return;
   }
   const urut = { MENUNGGU: 0, AKTIF: 1, SEKAT: 2 };
