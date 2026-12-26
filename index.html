@@ -531,10 +531,14 @@ body.mod-pemilik header.atas,body.mod-pemilik main,body.mod-pemilik .kaki{displa
 #btnMasterAdmin:active{transform:translateY(4px);box-shadow:0 2px 0 #c2410c}
 .gerbang-kad .mesej.ralat{color:var(--merah);font-weight:600}
 #btnGoogle{display:flex;justify-content:center;align-items:center;width:min(400px,100%);margin:18px auto 6px;min-height:56px}
-#btnGoogleRasmi{display:none;width:100%;min-height:56px;align-items:center;justify-content:center}
-#btnGoogle.rasmi #btnGoogleRasmi{display:flex}
-#btnGoogle.rasmi #btnLogMasukGmail{display:none}
-#btnGoogleRasmi>*{margin:auto}
+.btn-google-sandaran .btn-google-teks{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0;text-align:left;line-height:1.25}
+.btn-google-sandaran .btn-google-teks strong{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.btn-google-sandaran .btn-google-teks small{font-size:12.5px;color:#5f6368;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.btn-google-sandaran.akaun-semasa{justify-content:flex-start;padding:8px 18px}
+.btn-google-sandaran.akaun-semasa .btn-google-teks{flex:1}
+.btn-google-sandaran .btn-google-avatar{width:32px;height:32px;border-radius:50%;background:#0b57d0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;flex:none}
+.btn-google-sandaran .btn-google-avatar[hidden],.btn-google-sandaran .btn-google-chevron[hidden],.btn-google-sandaran small[hidden]{display:none}
+.btn-google-sandaran .btn-google-chevron{color:#5f6368;font-size:14px;flex:none}
 .btn-google-sandaran{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:56px;padding:10px 20px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:999px;box-shadow:none;font-family:Roboto,Arial,sans-serif;font-size:16px;font-weight:500;letter-spacing:.01em;cursor:pointer}
 .btn-google-sandaran:hover{background:#f8f9fa;box-shadow:0 1px 2px rgba(60,64,67,.3),0 1px 3px 1px rgba(60,64,67,.15)}
 .btn-google-sandaran:active{background:#f1f3f4}
@@ -694,8 +698,6 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
 /* ===== v4.0 BUTANG GOOGLE RASMI GERBANG ===== */
 @media(max-width:700px){
  #btnGoogle{width:100%;min-height:56px;margin:8px auto 2px}
- #btnGoogleRasmi{min-height:56px}
- #btnGoogleRasmi button,#btnGoogleRasmi div{min-height:0}
  .btn-google-sandaran{min-height:56px;font-size:16px}
 }
 
@@ -757,10 +759,11 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
   <div class="gerbang-cip"><span>📅 Jadual Guru &amp; Kelas</span><span>⚡ Relief Automatik</span><span>🎨 21 Design</span><span>🖨️ Cetak A4</span></div>
   <p class="mesej" id="gerbangMesej">Sedang menyemak link sekolah anda…</p>
   <div id="btnGoogle">
-   <div id="btnGoogleRasmi" aria-label="Log masuk dengan Google"></div>
    <button type="button" id="btnLogMasukGmail" class="btn-google-sandaran" aria-label="Log masuk dengan Google">
+    <span class="btn-google-avatar" id="btnGoogleAvatar" hidden aria-hidden="true"></span>
+    <span class="btn-google-teks"><strong id="btnGoogleNama">Log masuk dengan Google</strong><small id="btnGoogleEmel" hidden></small></span>
     <svg class="logo-g" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.054 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571.001-.001.002-.001.003-.002l6.19 5.238C36.954 39.202 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
-    <span>Log masuk dengan Google</span>
+    <span class="btn-google-chevron" id="btnGoogleChevron" hidden aria-hidden="true">▾</span>
    </button>
   </div>
   <p class="bantu" style="margin:4px 0 0">Pilih akaun Gmail atau DELIMa yang hendak digunakan.</p>
@@ -2152,7 +2155,7 @@ try { sessionStorage.removeItem('jgp_idtoken'); } catch {}
 const KUNCI_SESI = 'jgp_sesi_' + (KOD_SEKOLAH || 'umum');
 const KUNCI_SESI_META = 'jgp_sesi_meta_' + (KOD_SEKOLAH || 'umum');
 let tokenSesiSemasa = '';
-let metaSesiSemasa = null; // {emel, peranan, versi} identiti pemilik token
+let metaSesiSemasa = null; // {emel, nama, peranan, versi} identiti pemilik token
 let emelSemasa = '';
 /* Migrasi v3.8/v3.9: token sesi lama tiada identiti akaun, dan
    token sesi berlabel PEMILIK (sebelum v3.9 Gmail pemilik automatik
@@ -2169,7 +2172,7 @@ try {
     const kodToken = k.slice('jgp_sesi_'.length);
     let meta = null;
     try { meta = JSON.parse(localStorage.getItem('jgp_sesi_meta_' + kodToken) || 'null'); } catch {}
-    if (!meta || (meta.versi !== 38 && meta.versi !== 39) || !meta.emel || meta.peranan !== 'PENGGUNA') {
+    if (!meta || (meta.versi !== 38 && meta.versi !== 39 && meta.versi !== 41) || !meta.emel || meta.peranan !== 'PENGGUNA') {
       tokenWarisanSesi.push({ tokenSesi: localStorage.getItem(k), kod: kodToken === 'umum' ? '' : kodToken });
       localStorage.removeItem(k);
       localStorage.removeItem('jgp_sesi_meta_' + kodToken);
@@ -2178,7 +2181,7 @@ try {
   tokenSesiSemasa = localStorage.getItem(KUNCI_SESI) || '';
   if (tokenSesiSemasa) {
     try { metaSesiSemasa = JSON.parse(localStorage.getItem(KUNCI_SESI_META) || 'null'); } catch {}
-    if (!metaSesiSemasa || (metaSesiSemasa.versi !== 38 && metaSesiSemasa.versi !== 39) || metaSesiSemasa.peranan !== 'PENGGUNA') { tokenSesiSemasa = ''; metaSesiSemasa = null; }
+    if (!metaSesiSemasa || (metaSesiSemasa.versi !== 38 && metaSesiSemasa.versi !== 39 && metaSesiSemasa.versi !== 41) || metaSesiSemasa.peranan !== 'PENGGUNA') { tokenSesiSemasa = ''; metaSesiSemasa = null; }
   }
 } catch {}
 async function batalTokenWarisanSesi() {
@@ -2191,7 +2194,7 @@ function simpanTokenSesi(j) {
   if (j && j.tokenSesi) {
     tokenSesiSemasa = j.tokenSesi;
     metaSesiSemasa = { emel: String(j.emel || '').toLowerCase(),
-      peranan: 'PENGGUNA', versi: 39 };
+      nama: String(j.nama || ''), peranan: 'PENGGUNA', versi: 41 };
     emelSemasa = metaSesiSemasa.emel;
     try {
       localStorage.setItem(KUNCI_SESI, tokenSesiSemasa);
@@ -2199,15 +2202,45 @@ function simpanTokenSesi(j) {
     } catch {}
   }
   kemasKiniButangKeluar();
+  kemasKiniButangGoogle();
 }
 function padamTokenSesi() {
   tokenSesiSemasa = ''; metaSesiSemasa = null; emelSemasa = '';
   try { localStorage.removeItem(KUNCI_SESI); localStorage.removeItem(KUNCI_SESI_META); } catch {}
   kemasKiniButangKeluar();
+  kemasKiniButangGoogle();
 }
 function kemasKiniButangKeluar() {
   const b = $('btnKeluarApp');
   if (b) b.hidden = !tokenSesiSemasa;
+}
+/* Butang gerbang gaya Google terkawal app (v4.1): papar akaun
+   SEMASA sesi kekal yang disahkan (nama + emel dalam meta sesi),
+   bukan akaun pilihan butang personalized Google yang boleh
+   papar akaun lain. Tiada sesi = Log masuk dengan Google generik.
+   Tekan butang tetap senarai akaun select_account untuk tukar. */
+function kemasKiniButangGoogle() {
+  const btn = $('btnLogMasukGmail');
+  if (!btn) return;
+  const emel = tokenSesiSemasa && metaSesiSemasa ? String(metaSesiSemasa.emel || '') : '';
+  const nama = emel && metaSesiSemasa ? String(metaSesiSemasa.nama || '') : '';
+  const avatar = $('btnGoogleAvatar'), teksNama = $('btnGoogleNama'),
+    teksEmel = $('btnGoogleEmel'), chevron = $('btnGoogleChevron');
+  if (emel) {
+    btn.classList.add('akaun-semasa');
+    if (avatar) { avatar.hidden = false; avatar.textContent = (nama || emel).trim().charAt(0).toUpperCase(); }
+    if (teksNama) teksNama.textContent = 'Log masuk sebagai ' + (nama || emel);
+    if (teksEmel) { teksEmel.hidden = false; teksEmel.textContent = emel; }
+    if (chevron) chevron.hidden = false;
+    btn.setAttribute('aria-label', 'Log masuk sebagai ' + (nama || emel) + ' (' + emel + '). Tekan untuk pilih atau tukar akaun Google.');
+  } else {
+    btn.classList.remove('akaun-semasa');
+    if (avatar) { avatar.hidden = true; avatar.textContent = ''; }
+    if (teksNama) teksNama.textContent = 'Log masuk dengan Google';
+    if (teksEmel) { teksEmel.hidden = true; teksEmel.textContent = ''; }
+    if (chevron) chevron.hidden = true;
+    btn.setAttribute('aria-label', 'Log masuk dengan Google');
+  }
 }
 let lesenSemasa = null;
 let perananSemasa = 'PENGGUNA'; // MASTER | PENGGUNA (PEMILIK hanya panel pemilik)
@@ -2623,8 +2656,6 @@ function tunjukSandaranGoogle(bukaTerus) {
 let klienTokenGoogle = null;
 let googleSedia = false;
 let percubaanGoogle = 0;
-let lebarButangGoogle = 0;
-let pemasaSaizGoogle = null;
 function sediakanPilihanAkaunGoogle() {
   // Tekan butang Google membatalkan pulihan sesi kekal akaun lama
   // yang mungkin masih berjalan. Akaun yang dipilih pada senarai
@@ -2635,45 +2666,6 @@ function sediakanPilihanAkaunGoogle() {
   bersihkanSesiMaster();
   kemasKiniPanelMaster();
   try { google.accounts.id.disableAutoSelect(); } catch {}
-}
-function lukisButangGoogleRasmi() {
-  const bekas = $('btnGoogle');
-  const rasmi = $('btnGoogleRasmi');
-  if (!bekas || !rasmi || !window.google || !google.accounts || !google.accounts.id ||
-      typeof google.accounts.id.renderButton !== 'function') return false;
-  const lebar = Math.max(240, Math.min(400, Math.floor(bekas.clientWidth || 400)));
-  if (bekas.classList.contains('rasmi') && rasmi.children.length &&
-      Math.abs(lebar - lebarButangGoogle) < 24) return true;
-  rasmi.innerHTML = '';
-  try {
-    google.accounts.id.renderButton(rasmi, {
-      type: 'standard',
-      theme: 'outline',
-      size: 'large',
-      text: 'signin_with',
-      shape: 'pill',
-      logo_alignment: 'center',
-      width: String(lebar),
-      locale: 'ms',
-      click_listener: sediakanPilihanAkaunGoogle,
-    });
-  } catch {
-    bekas.classList.remove('rasmi');
-    tunjukSandaranGoogle(true);
-    return false;
-  }
-  const semakRender = () => {
-    if (rasmi.children.length) {
-      lebarButangGoogle = lebar;
-      bekas.classList.add('rasmi');
-    } else {
-      bekas.classList.remove('rasmi');
-      tunjukSandaranGoogle(true);
-    }
-  };
-  if (rasmi.children.length) semakRender();
-  else setTimeout(semakRender, 1200);
-  return true;
 }
 function ikatButangGoogleSandaran() {
   const btnGmail = $('btnLogMasukGmail');
@@ -2692,11 +2684,6 @@ function ikatButangGoogleSandaran() {
     }
   };
 }
-window.addEventListener('resize', () => {
-  if (!googleSedia || $('gerbang').hidden) return;
-  clearTimeout(pemasaSaizGoogle);
-  pemasaSaizGoogle = setTimeout(lukisButangGoogleRasmi, 180);
-});
 function mulaGoogle() {
   ikatButangGoogleSandaran();
   // Token yang kembali melalui alamat page (aliran halaman penuh):
@@ -2718,7 +2705,7 @@ function mulaGoogle() {
     setTimeout(mulaGoogle, percubaanGoogle >= 20 ? 1000 : 300);
     return;
   }
-  if (googleSedia) { lukisButangGoogleRasmi(); return; }
+  if (googleSedia) { kemasKiniButangGoogle(); return; }
   google.accounts.id.initialize({
     client_id: GOOGLE_CLIENT_ID,
     auto_select: false,
@@ -2731,9 +2718,10 @@ function mulaGoogle() {
       selepasLogMasukSekolah();
     },
   });
-  // Sandaran token select_account kekal jika butang rasmi tidak
-  // dapat dirender: senarai akaun Gmail tetap dipaparkan dan
-  // akaun dipilih jadi akaun semasa.
+  // Butang terkawal app guna aliran token select_account:
+  // senarai akaun Gmail tetap dipaparkan dan akaun dipilih
+  // jadi akaun semasa. Butang personalized Google tidak dipakai
+  // kerana ia boleh papar akaun lain, bukan akaun semasa sesi.
   if (google.accounts.oauth2 && google.accounts.oauth2.initTokenClient) {
     klienTokenGoogle = google.accounts.oauth2.initTokenClient({
       client_id: GOOGLE_CLIENT_ID,
@@ -2752,7 +2740,8 @@ function mulaGoogle() {
     });
   }
   googleSedia = true;
-  if (!lukisButangGoogleRasmi()) tunjukSandaranGoogle(true);
+  kemasKiniButangGoogle();
+  if (!klienTokenGoogle) tunjukSandaranGoogle(true);
 }
 document.addEventListener('click', async e => {
   if (e.target.id === 'btnSandaranGoogleToggle') {
@@ -2827,6 +2816,13 @@ async function mulaGerbang() {
             return;
           }
           if (perananSesi === 'PENGGUNA') bersihkanSesiMaster();
+          // Nama akaun semasa dari pengesahan pelayan: simpan dalam
+          // meta supaya butang gerbang papar akaun ini, bukan lain.
+          if (metaSesiSemasa && js.nama) {
+            metaSesiSemasa.nama = String(js.nama); metaSesiSemasa.versi = 41;
+            try { localStorage.setItem(KUNCI_SESI_META, JSON.stringify(metaSesiSemasa)); } catch {}
+          }
+          kemasKiniButangGoogle();
           bukaApp(js.lesen || j.lesen, perananSesi, js.emel);
           toast('✅ Selamat datang semula, ' + (js.nama || js.emel));
           muatDataSekolah();
@@ -3106,6 +3102,7 @@ window.addEventListener('focus', semakTokenStoranSemasa);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') semakTokenStoranSemasa();
 });
+kemasKiniButangGoogle();
 mulaGerbang();
 </script>
 

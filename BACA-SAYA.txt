@@ -1,3 +1,18 @@
+v4.1: butang gerbang Google papar akaun semasa — butang
+gaya Google putih pill logo G terkawal app papar nama dan
+emel akaun sesi kekal yang disahkan (Log masuk sebagai
+nama / emel), bukan akaun lain pilihan butang personalized
+Google. Butang personalized renderButton tidak lagi dipakai.
+Tiada sesi: Log masuk dengan Google generik. Tekan butang
+tetap senarai akaun Gmail select_account untuk pilih/tukar;
+akaun dipilih jadi semasa, butang kemas kini nama/emelnya,
+sesi lama diganti. Keluar: butang kembali generik. Nama
+akaun disimpan dalam meta sesi (versi 41); meta lama v38/v39
+kekal sah dan nama diisi selepas pengesahan pelayan. Fungsi
+auth v3.9/v4.0 kekal: semua Gmail link sekolah pengguna
+biasa tanpa panel Master Admin/pemilik automatik. Code.gs
+tidak berubah, tiada deploy backend perlu.
+
 v4.0: gerbang log masuk gaya Google sebenar — butang rasmi
 Google Identity Services renderButton tema outline latar
 putih, logo G warna rasmi, teks Log masuk dengan Google,
