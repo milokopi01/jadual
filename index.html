@@ -672,22 +672,30 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
  #gerbangPemilik{order:8}
 }
 
-/* ===== v3.0 TIKET RELIEF TELEFON: KAD BARIS, NAMA SATU BARIS ===== */
+/* ===== v3.3 TIKET RELIEF TELEFON: GRID TETAP TERATUR, NAMA SATU BARIS ===== */
 .tiket-kad-senarai{display:none}
 @media(max-width:700px){
  .tiket{overflow-wrap:normal}
  .tiket table{display:none}
- .tiket-nama{white-space:nowrap;overflow:hidden;overflow-wrap:normal;hyphens:none}
- .tiket-kad-senarai{display:grid;gap:8px;margin:8px 0}
- .tiket-kad{background:#f4f7fa;border-radius:10px;padding:9px 11px;min-width:0}
- .tiket-kad-atas{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:baseline;font-size:13.5px;color:var(--neo)}
- .tiket-kad-atas .wkt{font-size:17px;font-weight:800}
- .tiket-kad-atas .masa{display:inline;font-size:12px}
- .tiket-kad-atas .kls{font-weight:800}
- .tiket-kad-atas .sbj{background:var(--biru-muda);color:var(--neo);border-radius:12px;padding:1px 9px;font-weight:700;font-size:12.5px}
- .tiket-kad-atas .bilik{font-size:12px;color:#5f6f68}
- .tiket-kad-nama{margin-top:5px;font-size:15px;font-weight:700;color:var(--neo);text-transform:uppercase;white-space:nowrap;overflow:hidden}
- .tiket-kad-nama small{color:#1e6fd9;font-weight:800;letter-spacing:.06em}
+ .tiket-badan{padding:12px}
+ .tiket .kepala{white-space:nowrap;overflow:hidden;font-size:10.5px;letter-spacing:.14em}
+ .tiket-nama{white-space:nowrap;overflow:hidden;overflow-wrap:normal;hyphens:none;margin:8px 0 10px}
+ .tiket-grid{gap:14px}
+ .tiket-kad-senarai{display:grid;gap:8px;margin:0}
+ .tiket-kad{display:grid;grid-template-columns:56px minmax(0,1fr);column-gap:12px;row-gap:4px;align-items:center;background:#f4f7fa;border-radius:12px;padding:10px 12px;min-width:0}
+ .tiket-kad-wkt{grid-row:1/3;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;background:var(--neo);color:#fff;border-radius:10px;padding:6px 0;line-height:1.05}
+ .tiket-kad-wkt small{font-size:8.5px;font-weight:800;letter-spacing:.14em;color:var(--siber)}
+ .tiket-kad-wkt b{font-size:24px;font-weight:800}
+ .tiket-kad-info{min-width:0}
+ .tiket-kad-baris1{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}
+ .tiket-kad-baris1 .kls{font-size:16px;font-weight:800;color:var(--neo)}
+ .tiket-kad-baris1 .sbj{background:var(--biru-muda);color:var(--neo);border-radius:12px;padding:1px 9px;font-weight:700;font-size:12.5px;flex:none}
+ .tiket-kad-masa{font-size:12.5px;color:#5f6f68;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+ .tiket-kad-nama{display:flex;align-items:center;gap:8px;height:26px;line-height:1.2;font-size:15px;font-weight:700;color:var(--neo);text-transform:uppercase;white-space:nowrap;overflow:hidden;border-top:1px dashed #c9d6e2;padding-top:6px}
+ .tiket-kad-nama small{flex:none;width:46px;color:#1e6fd9;font-weight:800;font-size:11px;letter-spacing:.08em}
+ .tiket-kad-nama span{white-space:nowrap;overflow:hidden}
+ .tiket .ttd{margin-top:10px}
+ #btnKeluarApp{flex:none;min-height:48px;padding:10px 16px;font-size:16px}
 }
 @media print{.tiket-kad-senarai{display:none!important}.tiket table{display:table!important}}
 
@@ -770,6 +778,7 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
   <button type="button" role="tab" data-tab="panelJadual">📋 Jadual Guru &amp; Kelas</button>
   <button type="button" role="tab" data-tab="panelTetapan">⚙️ Data &amp; Tetapan</button>
  </nav>
+ <button type="button" class="kedua" id="btnKeluarApp" hidden>🚪 Keluar</button>
 </header>
 <main>
 <div class="panel aktif" id="panelHarian" role="tabpanel">
@@ -1698,7 +1707,7 @@ function lukisTiket(){
   $('tiket').innerHTML = e.length ? e.map(([g,l])=>`<div class="tiket">${htmlKepala()}<div class="tiket-badan"><div class="kepala">TIKET RELIEF · ${tarikh}</div>
     <div class="tiket-nama satu-baris">${esc(nama(g))}</div>
     <table><tr><th>Waktu</th><th>Kelas</th><th>Subjek</th><th>Ganti</th></tr>${l.sort((a,b)=>a.waktu-b.waktu).map(b=>`<tr><td><b>${b.waktu}</b><span class="masa">${masaWaktu(b.waktu,b.kelas)}</span></td><td>${esc(b.kelas)}${b.bilik?`<br><small>🏫 ${esc(b.bilik)}</small>`:''}</td><td>${esc(b.subjek)}</td><td>${esc(nama(b.guruAsal))}</td></tr>`).join('')}</table>
-    <div class="tiket-kad-senarai">${l.map(b=>`<div class="tiket-kad"><div class="tiket-kad-atas"><span class="wkt">Waktu ${b.waktu}</span><span class="masa">${masaWaktu(b.waktu,b.kelas)}</span><span class="kls">${esc(b.kelas)}</span><span class="sbj">${esc(b.subjek)}</span>${b.bilik?`<span class="bilik">🏫 ${esc(b.bilik)}</span>`:''}</div><div class="tiket-kad-nama satu-baris"><small>GANTI:</small> ${esc(nama(b.guruAsal))}</div></div>`).join('')}</div>
+    <div class="tiket-kad-senarai">${l.map(b=>`<div class="tiket-kad"><div class="tiket-kad-wkt"><small>WAKTU</small><b>${b.waktu}</b></div><div class="tiket-kad-info"><div class="tiket-kad-baris1"><span class="kls">${esc(b.kelas)}</span><span class="sbj">${esc(b.subjek)}</span></div><div class="tiket-kad-masa">${masaWaktu(b.waktu,b.kelas)}${b.bilik?' · 🏫 '+esc(b.bilik):''}</div></div><div class="tiket-kad-nama satu-baris"><small>GANTI</small><span>${esc(nama(b.guruAsal))}</span></div></div>`).join('')}</div>
     <div class="ttd"><span><span class="tiket-bil">${l.length}</span> waktu</span><span>T/T: ________________</span></div></div></div>`).join('')
     : '<p class="bantu">Belum ada guru ganti dipilih.</p>';
   muatSatuBaris();
@@ -1710,6 +1719,14 @@ function muatSatuBaris(){
     el.style.fontSize='';
     if(el.classList.contains('kr-sekolah')&&!window.matchMedia('(max-width:700px)').matches) return;
     let saiz=parseFloat(getComputedStyle(el).fontSize)||15;
+    if(el.classList.contains('tiket-kad-nama')){
+      // Label GANTI lebar tetap 52px + jarak 8px: nama mesti muat
+      // baki lebar kad, bukan lebar penuh kad.
+      const span=el.querySelector('span');
+      const ruang=()=>el.clientWidth-54;
+      while(span&&span.scrollWidth>ruang()&&saiz>6){ saiz-=0.5; el.style.fontSize=saiz+'px'; }
+      return;
+    }
     while(el.scrollWidth>el.clientWidth&&saiz>9){ saiz-=0.5; el.style.fontSize=saiz+'px'; }
   });
 }
@@ -2005,7 +2022,31 @@ function pakaiLogoSekolah(url) {
       pratontonJadual(pratontonSemasa[0].jenis, pratontonSemasa.map(x => x.id), false);
   } catch (e) { /* paparan belum sedia */ }
 }
-let idTokenSemasa = sessionStorage.getItem('jgp_idtoken') || '';
+let idTokenSemasa = '';
+try { sessionStorage.removeItem('jgp_idtoken'); } catch {}
+/* Sesi peranti kekal 30 hari (v3.3): token sesi disimpan dalam
+   localStorage ikut kod sekolah. Log masuk Gmail sekali sahaja;
+   buka link semula terus masuk. Token Google asal hanya dalam
+   ingatan semasa log masuk, tidak disimpan jangka panjang. */
+const KUNCI_SESI = 'jgp_sesi_' + (KOD_SEKOLAH || 'umum');
+let tokenSesiSemasa = '';
+try { tokenSesiSemasa = localStorage.getItem(KUNCI_SESI) || ''; } catch {}
+function simpanTokenSesi(j) {
+  if (j && j.tokenSesi) {
+    tokenSesiSemasa = j.tokenSesi;
+    try { localStorage.setItem(KUNCI_SESI, tokenSesiSemasa); } catch {}
+  }
+  kemasKiniButangKeluar();
+}
+function padamTokenSesi() {
+  tokenSesiSemasa = '';
+  try { localStorage.removeItem(KUNCI_SESI); } catch {}
+  kemasKiniButangKeluar();
+}
+function kemasKiniButangKeluar() {
+  const b = $('btnKeluarApp');
+  if (b) b.hidden = !tokenSesiSemasa;
+}
 let lesenSemasa = null;
 let perananSemasa = 'PENGGUNA'; // PEMILIK | MASTER | PENGGUNA
 let kataLaluanPemilikSemasa = '';
@@ -2103,6 +2144,7 @@ function bukaApp(lesen, peranan) {
     : 'Jadual terkini sekolah anda dimuatkan automatik dari fail yang Master Admin sekolah telah upload. Anda tidak perlu upload apa-apa.';
   if (perananSemasa === 'PENGGUNA') bersihkanSesiMaster();
   kemasKiniPanelMaster();
+  kemasKiniButangKeluar();
   if (perananSemasa === 'MASTER' || perananSemasa === 'PEMILIK') {
     if (lesen && lesen.namaRujukan) $('namaRujukanMaster').value = lesen.namaRujukan;
     // Nama rujukan hanya pemilik boleh tukar; Master Admin sekolah
@@ -2141,6 +2183,7 @@ function medanAkses() {
   if (perananSemasa === 'MASTER') return { kataLaluanAdmin: kataLaluanMasterSemasa };
   if (perananSemasa === 'PEMILIK' && kataLaluanMasterSemasa)
     return { kataLaluanPemilik: kataLaluanMasterSemasa };
+  if (tokenSesiSemasa) return { tokenSesi: tokenSesiSemasa };
   return { idToken: idTokenSemasa };
 }
 async function muatDataSekolah() {
@@ -2156,15 +2199,19 @@ async function selepasLogMasukSekolah() {
   mesejGerbang('Sedang menyemak akaun anda…');
   try {
     const j = await api('logMasuk', { idToken: idTokenSemasa, kod: KOD_SEKOLAH });
+    idTokenSemasa = '';
     if (j.status === 'AKTIF') {
+      simpanTokenSesi(j);
       if ((j.peranan || 'PENGGUNA') === 'PENGGUNA') bersihkanSesiMaster();
       bukaApp(j.lesen, j.peranan || 'PENGGUNA');
       toast('✅ Selamat datang, ' + (j.nama || j.emel));
       muatDataSekolah();
     }
-    else if (j.status === 'MENUNGGU')
+    else if (j.status === 'MENUNGGU') {
+      padamTokenSesi();
       mesejGerbang('⏳ Akaun ' + j.emel + ' sedang menunggu pengesahan Master Admin sekolah anda. 10 pengguna pertama sekolah ini terus boleh guna; pengguna ke-11 dan seterusnya perlu disahkan oleh Master Admin. Sila cuba log masuk semula selepas disahkan.');
-    else mesejGerbang('Akaun anda telah disekat. Sila hubungi Master Admin sekolah anda.', true);
+    }
+    else { padamTokenSesi(); mesejGerbang('Akaun anda telah disekat. Sila hubungi Master Admin sekolah anda.', true); }
   } catch (err) { mesejGerbang(err.message, true); }
 }
 
@@ -2187,6 +2234,8 @@ async function apiMaster(tindakan, data = {}) {
     throw new Error('Tindakan ini hanya untuk Master Admin sekolah atau pemilik app.');
   // Pemilik yang log masuk Gmail tidak diminta kata laluan lagi —
   // pelayan sahkan emel pemilik dari token log masuk.
+  if (perananSemasa === 'PEMILIK' && tokenSesiSemasa && !kataLaluanMasterSemasa)
+    return api(tindakan, { kod: KOD_SEKOLAH, tokenSesi: tokenSesiSemasa, ...data });
   if (perananSemasa === 'PEMILIK' && idTokenSemasa && !kataLaluanMasterSemasa)
     return api(tindakan, { kod: KOD_SEKOLAH, idToken: idTokenSemasa, ...data });
   if (!kataLaluanMasterSemasa) await mintaKataLaluanMaster();
@@ -2396,7 +2445,6 @@ function mulaGoogle() {
     const tokenHash = hash.get('id_token') || hash.get('credential');
     if (tokenHash) {
       idTokenSemasa = tokenHash;
-      sessionStorage.setItem('jgp_idtoken', idTokenSemasa);
       history.replaceState(null, '', location.pathname + location.search);
     }
   } catch {}
@@ -2409,7 +2457,6 @@ function mulaGoogle() {
     itp_support: true,
     callback: resp => {
       idTokenSemasa = resp.credential || '';
-      try { sessionStorage.setItem('jgp_idtoken', idTokenSemasa); } catch {}
       selepasLogMasukSekolah();
     },
   });
@@ -2460,6 +2507,14 @@ async function mulaGerbang() {
         $('gerbangMaster').hidden = false;
       mesejGerbang(j.lesen.mesej, true);
       if ($('gerbangMaster').hidden) return;
+      // Cuba pulih sesi peranti pemilik; jika tiada, kekal di gerbang.
+      if (tokenSesiSemasa) {
+        try {
+          const js = await api('logMasukSesi', { tokenSesi: tokenSesiSemasa, kod: KOD_SEKOLAH });
+          if (js.peranan === 'PEMILIK') { bukaApp(js.lesen || j.lesen, 'PEMILIK'); muatDataSekolah(); return; }
+          padamTokenSesi();
+        } catch { padamTokenSesi(); }
+      }
       // Cuba pulih sesi pemilik tersimpan; jika tiada, kekal di gerbang.
       if (kataLaluanMasterSemasa &&
           sessionStorage.getItem('jgp_peranan_master') === 'PEMILIK') {
@@ -2483,8 +2538,25 @@ async function mulaGerbang() {
     mesejGerbang('Log masuk Gmail atau DELIMa untuk guna app ini.' +
       (j.lesen.keadaan === 'TRIAL' ? ' Percubaan percuma hingga ' + fmtTarikh(j.lesen.tarikhTamat) + '.' : ''));
     mulaGoogle();
-    // Log masuk emel semasa didahulukan: sesi master lama dalam
-    // pelayar sama tidak boleh diwarisi pengguna emel biasa.
+    // Sesi peranti kekal didahulukan: buka link semula terus masuk
+    // tanpa log masuk Gmail. Pengguna biasa tidak warisi panel
+    // master (bukaApp bersihkan sesi master untuk PENGGUNA).
+    if (tokenSesiSemasa) {
+      try {
+        mesejGerbang('Sedang menyemak sesi anda…');
+        const js = await api('logMasukSesi', { tokenSesi: tokenSesiSemasa, kod: KOD_SEKOLAH });
+        if (js.status === 'AKTIF') {
+          bukaApp(js.lesen || j.lesen, js.peranan || 'PENGGUNA');
+          toast('✅ Selamat datang semula, ' + (js.nama || js.emel));
+          muatDataSekolah();
+          return;
+        }
+        padamTokenSesi();
+      } catch (errSesi) {
+        padamTokenSesi();
+        mesejGerbang(errSesi.message + ' Sila log masuk Gmail semula.', true);
+      }
+    }
     if (idTokenSemasa) { selepasLogMasukSekolah(); return; }
     // Sesi master dalam sessionStorage dipulihkan hanya jika tiada
     // log masuk emel semasa; jika kata laluan tidak sah, ke gerbang.
@@ -2583,7 +2655,13 @@ async function kiraReliefServer(auto) {
   slotAktif = null;
   lukisJadual();
   $('hasil').classList.remove('tersembunyi');
-  $('hasil').scrollIntoView({ behavior: 'smooth' });
+  // Terus paparkan matrik jadual relief (Susun Automatik dan Pilih
+  // Sendiri sama): tatal ke grid, bukan kepala laporan. Zoom
+  // matrik pilihan pengguna tidak diubah oleh tatal ini.
+  requestAnimationFrame(() => {
+    const grid = $('gridWrap');
+    if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 }
 
 /* Modal dalam app (ganti prompt natif supaya domain tidak terpapar). */
@@ -2680,7 +2758,22 @@ $('kataLaluanPemilik').addEventListener('keydown', e => { if (e.key === 'Enter')
 $('btnSegarPemilik').onclick = muatPanelPemilik;
 $('btnKeluarPemilik').onclick = () => {
   kataLaluanPemilikSemasa = ''; idTokenSemasa = '';
-  try { sessionStorage.removeItem('jgp_idtoken'); sessionStorage.removeItem('jgp_kata_master'); } catch {}
+  try {
+    sessionStorage.removeItem('jgp_kata_master');
+    Object.keys(localStorage).filter(k => k.indexOf('jgp_sesi_') === 0)
+      .forEach(k => localStorage.removeItem(k));
+  } catch {}
+  location.reload();
+};
+/* Butang Keluar: batalkan sesi peranti di pelayan dan padam token
+   pada peranti ini. Buka link selepas keluar mesti log masuk
+   Gmail semula. */
+$('btnKeluarApp').onclick = async () => {
+  const token = tokenSesiSemasa;
+  padamTokenSesi();
+  idTokenSemasa = '';
+  bersihkanSesiMaster();
+  if (token) { try { await api('keluarSesi', { tokenSesi: token, kod: KOD_SEKOLAH }); } catch {} }
   location.reload();
 };
 $('borangDaftarSekolah').addEventListener('submit', async e => {

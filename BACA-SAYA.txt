@@ -1,3 +1,27 @@
+v3.3: sesi kekal mesra pengguna — log masuk Gmail sekali
+sahaja, pelayan keluarkan token sesi peranti 30 hari
+(database simpan hash token sahaja, token Google asal tidak
+disimpan jangka panjang). Buka link sekolah semula terus
+masuk tanpa log masuk Gmail selagi sesi sah, lesen hidup
+dan pengguna AKTIF. Butang Keluar dalam app membatalkan
+sesi di pelayan dan memadam token pada peranti. Pengguna
+SEKAT/MENUNGGU dan lesen tamat tidak boleh guna sesi lama;
+pengguna biasa tidak warisi panel Master Admin; pemilik
+Gmail sesi kekal peranan pemilik. Code.gs berubah —
+WAJIB deploy semula Apps Script (New version, URL sama)
+supaya sesi kekal berkuat kuasa; tab SESI dicipta
+automatik oleh backend, setup() tidak perlu dijalankan
+semula.
+Tiket relief telefon susunan teratur bergrid tetap: Waktu
+besar kiri sejajar, kelas dan lencana subjek sebaris tetap,
+masa dan bilik sebaris bawahnya, GANTI nama penuh satu
+baris dengan label sejajar, jarak kad konsisten. Nama
+panjang fon laras automatik, tidak pecah, tidak potong.
+Komputer dan cetakan kekal.
+Tekan Susun Automatik atau Pilih Sendiri (Manual): skrin
+terus tatal ke matrik jadual relief, zoom matrik pilihan
+pengguna tidak diubah.
+
 v3.2: grid relief telefon mesra cubit dua jari — cubit
 zoom grid sahaja, tidak zoom seluruh page. Pilih kad,
 anak panah atau petak kuning TIDAK lagi ubah zoom atau
