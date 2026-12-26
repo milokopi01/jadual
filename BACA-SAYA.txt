@@ -1,3 +1,12 @@
+v2.9: gerbang telefon padat — logo dan nama sekolah kecil
+kemas, lencana disorok, ayat penerangan pendek, butang log
+masuk Google nampak penuh tanpa scroll dan besar mesra jari,
+Master Admin pautan kecil di bawahnya. Panel panduan page
+Google putih disorok dalam satu butang kecil "Page Google
+putih? Tekan sini" — tekan baru terbuka panduan, Salin Link
+Sekolah dan Cuba Lagi. Komputer kekal, fungsi tidak berubah,
+Code.gs tidak diubah.
+
 v2.7: semua page mesra telefon — grid relief kad padat boleh
 dibaca dengan tatal melintang, nama guru dan kepala waktu
 melekat, arahan pendek berbalut kemas, kawalan saiz grid kecil,

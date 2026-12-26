@@ -645,6 +645,32 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
  table{max-width:100%}
 }
 @media print{.tab-bar,.menu-tetapan,#btnJadualLagi{display:none!important}}
+
+/* ===== v2.9 GERBANG TELEFON PADAT ===== */
+#btnSandaranGoogleToggle{display:none}
+@media(max-width:700px){
+ #gerbang{padding:10px;align-items:center}
+ .gerbang-kad{display:flex;flex-direction:column;padding:16px 16px 14px;border-radius:22px}
+ .gerbang-logo-bingkai{padding:4px;align-self:center}
+ .gerbang-kad img{width:64px;height:64px;padding:5px}
+ .gerbang-kad h1{font-size:24px;margin:7px 0 0}
+ .gerbang-tagline{display:none}
+ .gerbang-kad .sekolah-nama{font-size:15px;margin:8px auto 0;padding:5px 16px;max-width:100%}
+ .gerbang-cip{display:none}
+ .gerbang-kad .mesej{font-size:14.5px;line-height:1.45;margin:9px 0 2px}
+ #btnGoogle{margin:8px 0 2px;min-height:56px}
+ #gerbangMaster{order:8}
+ #gerbangMaster button{min-height:42px!important;margin-top:2px!important}
+ #gerbangMaster p{display:none}
+ #btnSandaranGoogleToggle{display:block;order:9;align-self:center;min-height:40px;margin-top:2px;padding:6px 14px;background:transparent;border:0;box-shadow:none;color:var(--biru);font-size:13.5px;font-weight:700;text-decoration:underline}
+ #btnSandaranGoogleToggle.perhatian{color:#b45309}
+ .sandaran-google{order:10;display:none;margin-top:8px;padding:12px;font-size:14px}
+ .sandaran-google.buka{display:block}
+ .sandaran-google button{min-height:50px;font-size:15px}
+ .notis-privasi{order:11;margin-top:10px;padding:9px 11px;font-size:12.5px;line-height:1.45}
+ #panelBayaran{order:12}
+ #gerbangPemilik{order:8}
+}
 </style>
 </head>
 <body class="berkunci">
@@ -658,6 +684,7 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
   <div class="gerbang-cip"><span>📅 Jadual Guru &amp; Kelas</span><span>⚡ Relief Automatik</span><span>🎨 21 Design</span><span>🖨️ Cetak A4</span></div>
   <p class="mesej" id="gerbangMesej">Sedang menyemak link sekolah anda…</p>
   <div id="btnGoogle"></div>
+  <button type="button" id="btnSandaranGoogleToggle" aria-expanded="false" aria-controls="sandaranGoogle">Page Google putih? Tekan sini</button>
   <div id="sandaranGoogle" class="sandaran-google" hidden>
    <b>Page Google jadi putih kosong?</b><br>
    Ini biasa berlaku bila link dibuka dalam app lain (WhatsApp, Facebook, Telegram). Tekan butang <b>⋯</b> di atas skrin, pilih <b>Buka dalam Chrome</b> atau <b>Buka dalam Safari</b>, kemudian log masuk semula di sana.
@@ -2301,6 +2328,8 @@ function dalamAppLain() {
 function tunjukSandaranGoogle() {
   const el = $('sandaranGoogle');
   if (el) el.hidden = false;
+  const tg = $('btnSandaranGoogleToggle');
+  if (tg) tg.classList.add('perhatian');
 }
 function mulaGoogle() {
   // Token yang kembali melalui alamat page (aliran halaman penuh):
@@ -2333,6 +2362,12 @@ function mulaGoogle() {
   setTimeout(() => { if (!$('btnGoogle').children.length) tunjukSandaranGoogle(); }, 4000);
 }
 document.addEventListener('click', async e => {
+  if (e.target.id === 'btnSandaranGoogleToggle') {
+    const el = $('sandaranGoogle');
+    el.hidden = false;
+    const buka = el.classList.toggle('buka');
+    e.target.setAttribute('aria-expanded', buka ? 'true' : 'false');
+  }
   if (e.target.id === 'btnSalinLinkSekolah') {
     try { await navigator.clipboard.writeText(location.href); toast('📋 Link sekolah disalin — tampal dalam Chrome atau Safari'); }
     catch { toast('Salin link ini: ' + location.href); }
@@ -2388,8 +2423,8 @@ async function mulaGerbang() {
     }
     if (j.lesen.hampirTamat) tunjukPanelBayaran(j.lesen);
     $('gerbangMaster').hidden = false;
-    mesejGerbang('Log masuk dengan akaun Gmail atau DELIMa anda untuk guna app ini. Master Admin sekolah tekan butang Master Admin di bawah.' +
-      (j.lesen.keadaan === 'TRIAL' ? ' Sekolah anda dalam tempoh percubaan percuma hingga ' + fmtTarikh(j.lesen.tarikhTamat) + '.' : ''));
+    mesejGerbang('Log masuk Gmail atau DELIMa untuk guna app ini.' +
+      (j.lesen.keadaan === 'TRIAL' ? ' Percubaan percuma hingga ' + fmtTarikh(j.lesen.tarikhTamat) + '.' : ''));
     mulaGoogle();
     // Log masuk emel semasa didahulukan: sesi master lama dalam
     // pelayar sama tidak boleh diwarisi pengguna emel biasa.
