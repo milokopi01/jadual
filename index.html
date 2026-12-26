@@ -1181,11 +1181,10 @@ $('btnSimpanPDFBerasingan').onclick=()=>{
 function tunjukStatus(m,ralat){const s=$('statusData'); s.textContent=m; s.className='status'+(ralat?' ralat':'');}
 function paparData(){
   $('namaHari').textContent=hariDipilih()||'';
-  const r=DATA.ringkasan;
-  const senaraiMasa=Object.keys(DATA.masa||{}).map(Number).sort((a,b)=>a-b);
-  const teksMasa=senaraiMasa.length?`, masa Waktu ${senaraiMasa[0]} ${jam12(DATA.masa[senaraiMasa[0]].mula)} hingga Waktu ${senaraiMasa[senaraiMasa.length-1]} ${jam12(DATA.masa[senaraiMasa[senaraiMasa.length-1]].tamat)} diambil automatik`:'';
-  tunjukStatus(r?`✅ ${DATA.sekolah||'Jadual'}${DATA.tahun?' '+DATA.tahun:''} — ${r.guru} guru, ${r.kelas} kelas, ${r.subjek} subjek${r.bilik?', '+r.bilik+' bilik khas':''}, ${r.kad} kad jadual, ${r.slot} slot mengajar${r.label?', '+r.label+' label jadual':''} dimuatkan${teksMasa} (${DATA.dimuat}).${DATA.amaran&&DATA.amaran.length?' ⚠️ '+DATA.amaran.join(' '):''} Tekan kotak di atas untuk tukar fail.`
-    :`✅ ${DATA.guru.length} guru, ${DATA.kelas.length} slot mengajar dimuatkan (${DATA.dimuat}). Tekan kotak di atas untuk tukar fail.`);
+  // Status ringkas untuk pengguna: nama tepat sekolah dalam fail
+  // .roz sahaja. Butiran teknikal (bilangan kad, amaran parser)
+  // tidak dipaparkan — pengguna tidak perlu faham.
+  tunjukStatus('✅ ' + (DATA.sekolah || 'Jadual dimuatkan'));
   sesuaikanHariAndaian();
   lukisGuru(); lukisTetapan(); lukisMinggu(); isiPilihanJadual();
   if(DATA&&$('pilihJadual').value)pratontonJadual($('jenisJadual').value,[$('pilihJadual').value],false);
@@ -1926,11 +1925,6 @@ function gunaDataSekolah(j) {
   }
   tunjukBannerLesen(j.lesen || lesenSemasa);
   paparData();
-  const s = $('statusData');
-  s.textContent = s.textContent.replace(' Tekan kotak di atas untuk tukar fail.', '') +
-    (j.rozTerkiniNama ? ' Fail terkini: ' + j.rozTerkiniNama +
-      (j.rozTerkiniTarikh ? ' (upload ' + fmtTarikh(j.rozTerkiniTarikh) + ')' : '') + '.' : '') +
-    (bolehUploadRoz() ? ' Tekan kotak di atas untuk tukar fail.' : '');
 }
 function kosongkanData(mesej) {
   DATA = null; barisRelief = []; calonCache = {}; rakanCache = {};
