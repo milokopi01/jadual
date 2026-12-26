@@ -774,10 +774,10 @@ body.berkunci #panelMaster,body.mod-pemilik #panelMaster{display:none!important}
    <button class="amaran" id="btnKeluarMaster">Keluar Mod Master</button>
   </div>
   <div class="pemilik-borang" style="margin-top:14px">
-   <label>Nama rujukan link ini (mesti sama dengan nama sekolah dalam fail .roz)
-    <input id="namaRujukanMaster" style="min-width:280px">
+   <label>Nama rujukan link ini (mesti sama dengan nama sekolah dalam fail .roz; hanya pemilik app boleh tukar)
+    <input id="namaRujukanMaster" style="min-width:280px" readonly>
    </label>
-   <button class="kedua" id="btnSimpanNamaRujukan">💾 Simpan Nama Rujukan</button>
+   <button class="kedua" id="btnSimpanNamaRujukan" hidden>💾 Simpan Nama Rujukan</button>
   </div>
   <p class="mesej" id="masterMesej" style="color:var(--kelabu)"></p>
   <div id="senaraiPenggunaMaster">Memuatkan…</div>
@@ -1861,6 +1861,10 @@ function bukaApp(lesen, peranan) {
   $('panelMaster').hidden = !(perananSemasa === 'MASTER' || perananSemasa === 'PEMILIK');
   if (perananSemasa === 'MASTER' || perananSemasa === 'PEMILIK') {
     if (lesen && lesen.namaRujukan) $('namaRujukanMaster').value = lesen.namaRujukan;
+    // Nama rujukan hanya pemilik boleh tukar; Master Admin sekolah
+    // nampak nama itu sahaja (read-only), butang simpan disorok.
+    $('namaRujukanMaster').readOnly = perananSemasa !== 'PEMILIK';
+    $('btnSimpanNamaRujukan').hidden = perananSemasa !== 'PEMILIK';
     muatPanelMaster();
   }
 }
@@ -2219,6 +2223,19 @@ async function prosesFailRoz(buf, namaFail) {
     // Nama sekolah dalam .roz tidak sama dengan nama rujukan link:
     // maklumkan nama tepat dalam .roz dan tawarkan set nama rujukan
     // ikut .roz itu terus, kemudian upload semula fail yang sama.
+    if (perananSemasa !== 'PEMILIK') {
+      // Master Admin sekolah tidak boleh tukar nama rujukan sendiri
+      // (elak upload .roz sekolah lain guna lesen sekolah ini).
+      await modalMinta('Nama sekolah dalam .roz tidak sama',
+        'Nama sekolah dalam fail .roz ini:\n' + err.namaRoz +
+        '\n\nNama rujukan link sekolah ini sekarang:\n' + (err.namaRujukanSemasa || '—') +
+        '\n\nFail .roz hanya diterima jika nama sekolah di dalamnya sama ' +
+        'dengan nama rujukan link ini. Jika nama rujukan ini salah, sila ' +
+        'hubungi pemilik app untuk betulkan — hanya pemilik app boleh ' +
+        'tukar nama rujukan.',
+        undefined, undefined, 'Faham');
+      throw err;
+    }
     const setuju = await modalMinta('Nama sekolah dalam .roz tidak sama',
       'Nama sekolah dalam fail .roz ini:\n' + err.namaRoz +
       '\n\nNama rujukan link sekolah ini sekarang:\n' + (err.namaRujukanSemasa || '—') +
