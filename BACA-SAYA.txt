@@ -1,3 +1,18 @@
+v4.0: gerbang log masuk gaya Google sebenar — butang rasmi
+Google Identity Services renderButton tema outline latar
+putih, logo G warna rasmi, teks Log masuk dengan Google,
+bentuk pill, saiz large dan locale Melayu. Tekan butang
+paparkan senarai akaun untuk pilih/tukar akaun; akaun
+dipilih jadi akaun semasa dan sesi lama diganti. Fungsi
+auth v3.9 kekal: semua Gmail pada link sekolah pengguna
+biasa tanpa panel Master Admin/pemilik automatik, panel
+sekolah kata laluan admin sahaja, pemilik hanya link
+pemilik + kata laluan pemilik. Jika Google gagal
+dimuatkan, butang sandaran putih gaya Google dan panduan
+page putih kekal. Gerbang telefon padat, butang Google
+nampak penuh dan Master Admin pautan kecil bawah.
+Code.gs tidak berubah, tiada deploy backend perlu.
+
 v3.9: Gmail pemilik tidak lagi automatik jadi pemilik app
 pada link sekolah. Semua Gmail termasuk Gmail pemilik ialah
 pengguna biasa ikut status pengguna sekolah dan dikira dalam
