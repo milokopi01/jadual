@@ -1658,7 +1658,18 @@ async function bacaData(){
   });
   $('tarikh').addEventListener('change',lukisStat);
   if('serviceWorker' in navigator && location.protocol==='https:'){
-    navigator.serviceWorker.register('sw.js').catch(()=>{});
+    // Versi baharu app: semak kemas kini setiap kali dibuka dan muat
+    // semula sekali sahaja bila versi baharu ambil alih, supaya
+    // pengguna tidak terperangkap pada paparan lama dari cache.
+    let dahMuatSemula = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (dahMuatSemula) return;
+      dahMuatSemula = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => reg.update())
+      .catch(()=>{});
   }
 })();
 </script>
