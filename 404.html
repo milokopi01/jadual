@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Jadual Ganti Pro</title>
+<script>
+// GitHub Pages: laluan …/jadual/KODSEKOLAH dan …/jadual/pemilik tiada
+// folder sebenar. Simpan laluan dalam query dan pergi ke index;
+// index.html pulihkan laluan asal dalam bar alamat.
+(function () {
+  var l = location;
+  var seg = l.pathname.split('/').filter(Boolean);
+  var repo = '/' + (seg[0] || '') + '/';
+  var rest = seg.slice(1).join('/');
+  var query = l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '';
+  l.replace(l.origin + repo + '?/' + rest.replace(/&/g, '~and~') + query + l.hash);
+})();
+</script>
+</head>
+<body></body>
+</html>

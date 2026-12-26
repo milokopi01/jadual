@@ -1,0 +1,15 @@
+{
+  "name": "Jadual Ganti Pro",
+  "short_name": "Jadual Ganti",
+  "description": "Susun jadual relief guru tidak hadir dan jadual guru, kelas serta bilik khas daripada fail jadual aSc (.roz).",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef5ff",
+  "theme_color": "#eaf3ff",
+  "lang": "ms",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
