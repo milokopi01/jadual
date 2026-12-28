@@ -1,3 +1,21 @@
+v4.4: Skala sekolah besar 100 kelas / 200 guru. Parser: had
+indeks rekod ikut saiz fail (bukan 3000 buta), kumpulan setiap
+kelas bukan maksimum 40, rantaian kumpulan/hari jarak besar
+dengan pengesah nama, imbasan masa loceng lebih luas, audit
+clash O(n) peta kunci, rentetan fail dibina sekali. Pemetaan
+kumpulan 100% dan rujukan dalam julat kekal. Relief pelayan
+berindeks peta guru/hari/waktu untuk calon manual dan clash
+masa sebenar. Frontend: grid relief peta guru|waktu, tetapan
+guru 60 baris dahulu, Pratonton Semua jana berperingkat 20
+helaian dengan amaran bilangan. Master Admin boleh tick ramai
+pengguna menunggu atau Lulus Semua Menunggu sekali gus dengan
+pengesahan dalam app; peraturan 10 pertama tidak berubah.
+Upload fail jadual disemak saiz sebelum hantar, had 15 MB
+(fail sekolah besar sekitar 2-3 MB diterima). Cache
+jadual-ganti-pro-v4-4. Code.gs berubah: deploy Apps Script
+projek backend v4.3 baharu sebagai New version, URL Web App
+kekal sama.
+
 v4.3.1: API_URL index.html baris ke-5 ditukar kepada Web App
 backend projek baharu v4.3 yang sudah deploy:
 https://script.google.com/macros/s/AKfycbxH_wsffCLv1Tc0_bGlTaS5Z4uqSIcMJjsIoOIPBRjGa2gq-SaCBVJ1fXfQ-5MdQWv8/exec

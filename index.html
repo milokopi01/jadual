@@ -1330,16 +1330,31 @@ function muatLebarPratonton(){
 }
 document.querySelector('[data-tab="panelJadual"]').addEventListener('click',()=>setTimeout(muatLebarPratonton,80));
 window.addEventListener('resize',muatLebarPratonton);
-function pratontonJadual(jenis,ids,skrol=true){
+let pratontonToken=0;
+async function pratontonJadual(jenis,ids,skrol=true){
  if(!DATA){toast('Muat naik fail jadual dahulu');return;}
+ const token=++pratontonToken;
  pratontonSemasa=ids.map(id=>({jenis,id}));
  const kotak=$('pratontonJadual');
- kotak.innerHTML=ids.map(id=>helaianJadual(jenis,id)).join('');
- kotak.hidden=false;
+ const labelJenis=jenis==='guru'?'jadual guru':jenis==='bilik'?'jadual bilik khas':'jadual kelas';
+ kotak.innerHTML='';kotak.hidden=false;
+ $('btnSimpanPDF').disabled=true;$('btnSimpanPDFBerasingan').disabled=true;
+ if(ids.length>30)
+  $('infoJadual').textContent='⚠️ '+ids.length+' '+labelJenis+' akan dijana berperingkat supaya telefon tidak tersangkut. Sila tunggu sehingga siap sebelum Simpan PDF.';
+ // Jana helaian berperingkat (20 sekali) dan beri peluang pelayar
+ // bernafas antara kelompok; sekolah 200 guru tidak bina 200
+ // helaian DOM dalam satu nafas.
+ for(let i=0;i<ids.length;i+=20){
+  if(token!==pratontonToken)return;
+  kotak.insertAdjacentHTML('beforeend',ids.slice(i,i+20).map(id=>helaianJadual(jenis,id)).join(''));
+  if(ids.length>30)$('infoJadual').textContent='⏳ Sedang jana '+labelJenis+': '+Math.min(i+20,ids.length)+' / '+ids.length+' helaian…';
+  if(i+20<ids.length)await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+ }
+ if(token!==pratontonToken)return;
  fitHelaian(kotak);
  muatLebarPratonton();
  $('btnSimpanPDF').disabled=!ids.length;$('btnSimpanPDFBerasingan').disabled=!ids.length;
- $('infoJadual').textContent='Pratonton '+ids.length+' '+(jenis==='guru'?'jadual guru':jenis==='bilik'?'jadual bilik khas':'jadual kelas')+' — semak dahulu, kemudian tekan Simpan PDF. Dalam tetingkap PDF pilih “Save as PDF”, A4, melintang (landscape).';
+ $('infoJadual').textContent='Pratonton '+ids.length+' '+labelJenis+' — semak dahulu, kemudian tekan Simpan PDF. Dalam tetingkap PDF pilih “Save as PDF”, A4, melintang (landscape).';
  if(skrol)kotak.scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('pilihDesign').onchange=e=>{tetapan.designJadual=e.target.value;simpanTetapan();lukisPilihDesign();if(pratontonSemasa.length)pratontonJadual(pratontonSemasa[0].jenis,pratontonSemasa.map(x=>x.id),false);};
@@ -1421,8 +1436,10 @@ function lukisGuru(){
   if(!DATA) return;
   const h=hariDipilih(), q=$('cari').value.toLowerCase();
   const pilih = tidakHadir;
+  const kiraWaktuGuru=new Map();
+  if(h)DATA.kelas.forEach(k=>{if(k.hari===h)kiraWaktuGuru.set(k.guru,(kiraWaktuGuru.get(k.guru)||0)+1);});
   $('senaraiGuru').innerHTML = [...DATA.guru].sort((x,y)=>(tidakHadir.has(y.singkat)?1:0)-(tidakHadir.has(x.singkat)?1:0)).map(g=>{
-    const n = h? DATA.kelas.filter(k=>k.hari===h&&k.guru===g.singkat).length : 0;
+    const n = kiraWaktuGuru.get(g.singkat)||0;
     const on = pilih.has(g.singkat);
     return `<label class="guru ${on?'pilih':''}" data-k="${esc(normCari(g.nama+' '+g.singkat))}"><input type="checkbox" value="${esc(g.singkat)}" ${on?'checked':''}>
       <span><b>${esc(g.nama)}</b><br><span class="kecil">${g.singkat}${h?` · ${n} waktu mengajar hari ${h}`:''}</span></span></label>`;
@@ -1524,18 +1541,25 @@ $('senaraiFreeze').onclick=e=>{
  const g=t.dataset.unfreeze;tetapan.freeze=tetapan.freeze.filter(x=>x!==g);
  simpanTetapan();lukisFreeze();sembunyiHasil();toast('✓ '+(DATA?.guru.find(x=>x.singkat===g)?.nama||g)+' telah di-unfreeze');
 };
+let tetapanTunjukSemua=false;
 function lukisTetapan(){
  lukisFreeze();
  if(!DATA) return;
  const q=$('cariTetapan').value.toLowerCase(), st=hariStatus(), W=DATA.waktu[hariDipilih()]||[];
- $('senaraiTetapan').innerHTML=DATA.guru.filter(g=>(g.nama+g.singkat).toLowerCase().includes(q)).map(g=>{
+ const tapis=DATA.guru.filter(g=>(g.nama+g.singkat).toLowerCase().includes(q));
+ // Sekolah 200 guru: lukis 60 baris dahulu supaya page tidak berat;
+ // cari nama atau tekan Tunjuk Semua untuk selebihnya.
+ const had=tetapanTunjukSemua||q?tapis.length:60;
+ $('senaraiTetapan').innerHTML=tapis.slice(0,had).map(g=>{
   const state=st[g.singkat]||{};
   return `<div class="guru" style="cursor:default;flex-wrap:wrap;margin-bottom:10px"><b>${esc(g.nama)}</b>
    <select aria-label="Status ${esc(g.nama)}" data-status="${esc(g.singkat)}">${['Hadir','Tidak hadir','MC','CRK','Cuti Bersalin','Kursus Luar'].map(x=>`<option ${x===(state.reason||'Hadir')?'selected':''}>${x}</option>`).join('')}</select>
    <details><summary>Sekatan waktu · ${(state.blocked||[]).length}</summary><div class="baris">${W.map(w=>`<label><input type="checkbox" data-block="${esc(g.singkat)}" data-period="${w}" ${(state.blocked||[]).includes(w)?'checked':''}> ${w}</label>`).join('')}</div><small>Tugas rasmi / mesyuarat / keluar / pulang awal</small></details></div>`;
- }).join('');
+ }).join('')+(tapis.length>had?`<button class="kedua" id="btnTetapanSemua">Tunjuk semua ${tapis.length} guru</button>`:'');
+ const b=$('btnTetapanSemua');
+ if(b)b.onclick=()=>{tetapanTunjukSemua=true;lukisTetapan();};
 }
-$('cariTetapan').oninput=lukisTetapan;
+$('cariTetapan').oninput=()=>{tetapanTunjukSemua=false;lukisTetapan();};
 $('senaraiTetapan').onchange=e=>{
  const t=e.target;
  if(t.dataset.status){const g=t.dataset.status;hariStatus()[g]={...(hariStatus()[g]||{}),reason:t.value,ajarSendiri:t.value==='Hadir'?[]:(hariStatus()[g]?.ajarSendiri||[])};if(t.value==='Hadir')tidakHadir.delete(g);else tidakHadir.add(g);}
@@ -1632,13 +1656,24 @@ function lukisGrid(){
   const _wr=$('gridWrap'), _sl=_wr?_wr.scrollLeft:0, _st=_wr?_wr.scrollTop:0;
   const h=hariDipilih(), tak=guruTakHadir(), W=DATA.waktu[h]||[];
   const perluW=new Set(barisRelief.map(b=>b.waktu));
-  const ajar=(g,w)=>DATA.kelas.filter(k=>k.hari===h&&k.waktu===w&&k.guru===g);
+  // Peta dibina sekali setiap lukisan: grid 200 guru tidak tapis
+  // ribuan slot untuk setiap petak.
+  const petaAjar=new Map(), petaKeperluan=new Map(), petaRelief=new Map(), petaBarisKelas=new Map();
+  DATA.kelas.forEach(k=>{if(k.hari===h){const kunci=k.guru+'|'+k.waktu;if(!petaAjar.has(kunci))petaAjar.set(kunci,[]);petaAjar.get(kunci).push(k);}});
+  barisRelief.forEach((b,i)=>{
+    const kk=b.guruAsal+'|'+b.waktu;if(!petaKeperluan.has(kk))petaKeperluan.set(kk,[]);petaKeperluan.get(kk).push(i);
+    if(b.pengganti)petaRelief.set(b.pengganti+'|'+b.waktu,i);
+    const kc=b.kelas+'|'+b.waktu;if(!petaBarisKelas.has(kc))petaBarisKelas.set(kc,[]);petaBarisKelas.get(kc).push(i);
+  });
+  const ajar=(g,w)=>petaAjar.get(g+'|'+w)||[];
+  const takSet=new Set(tak), freezeSet=new Set(tetapan.freeze);
+  const freeSet={};W.forEach(w=>freeSet[w]=new Set(DATA.free[h+'|'+w]||[]));
   if(slotAktif!==null && !barisRelief[slotAktif]) slotAktif=null;
   let html='<tr><th>Guru</th>'+W.map(w=>`<th class="${perluW.has(w)?'perlu':''}">${w}${labelHeader(w)}</th>`).join('')+'</tr>';
   // Absent teachers with no class today are hidden: nothing to relieve.
-  tak.filter(g=>DATA.kelas.some(k=>k.hari===h&&k.guru===g)).forEach(g=>{
+  tak.filter(g=>W.some(w=>ajar(g,w).length)).forEach(g=>{
     html+=`<tr class="absen"><td class="nama">✖ ${g}</td>`+W.map(w=>{
-      const idx=barisRelief.map((b,i)=>i).filter(i=>barisRelief[i].waktu===w&&barisRelief[i].guruAsal===g);
+      const idx=petaKeperluan.get(g+'|'+w)||[];
       const pelajaran=ajar(g,w);
       if(!pelajaran.length) return '<td class="c-kosong"></td>';
       const sendiri=(hariStatus()[g]?.ajarSendiri||[]).includes(w);
@@ -1647,19 +1682,19 @@ function lukisGrid(){
         return `<div class="kotak-relief c-perlu ${b.pengganti?'ok':''} ${slotAktif===i?'aktif':''} ${serlahBelum&&!b.pengganti?'serlah-belum':''}">${kls(b.kelas)}${masaLocengKhas(w,b.kelas)}<small class="subj">${esc(b.pengganti||'?')}</small><button class="pilih-slot" data-slot="${i}" aria-label="Pilih guru ganti ${esc(g)} waktu ${w}" title="Pilih / tukar guru ganti">↗</button></div>`;}).join('')+'</td>';
     }).join('')+'</tr>';
   });
-  const baki=DATA.guru.filter(g=>!tak.includes(g.singkat));
-  const sejuk=baki.filter(g=>tetapan.freeze.includes(g.singkat));
-  [...sejuk,...baki.filter(g=>!tetapan.freeze.includes(g.singkat))].forEach(g=>{
-    html+=`<tr><td class="nama" title="${esc(g.nama)}">${tetapan.freeze.includes(g.singkat)?'❄️ ':''}${esc(g.singkat)}</td>`+W.map(w=>{
-      const rel=barisRelief.map((b,i)=>i).find(i=>barisRelief[i].waktu===w&&barisRelief[i].pengganti===g.singkat);
+  const baki=DATA.guru.filter(g=>!takSet.has(g.singkat));
+  const sejuk=baki.filter(g=>freezeSet.has(g.singkat));
+  [...sejuk,...baki.filter(g=>!freezeSet.has(g.singkat))].forEach(g=>{
+    html+=`<tr><td class="nama" title="${esc(g.nama)}">${freezeSet.has(g.singkat)?'❄️ ':''}${esc(g.singkat)}</td>`+W.map(w=>{
+      const rel=petaRelief.get(g.singkat+'|'+w);
       if(rel!==undefined) {const rk=(rakanCache[rel]||[]).includes(g.singkat);
       return `<td class="c-relief ${rk?'c-rakan':''} ${slotAktif===rel?'aktif':''}" data-batal="${rel}" title="${rk?'Rakan sekelas guru tidak hadir · ':''}Seret untuk pindah; tekan untuk pilih, tekan sekali lagi untuk batal"><span class="lbl">RELIEF${rk?' 🤝':''}</span>${kls(barisRelief[rel].kelas)}${masaLocengKhas(w,barisRelief[rel].kelas)}</td>`;}
       const a=ajar(g.singkat,w);
-      if(a.length){const pulang=barisRelief.some((b,bi)=>b.waktu===w&&a.some(x=>x.kelas===b.kelas)&&(rakanCache[bi]||[]).includes(g.singkat));
+      if(a.length){const pulang=a.some(x=>(petaBarisKelas.get(x.kelas+'|'+w)||[]).some(bi=>(rakanCache[bi]||[]).includes(g.singkat)));
       if(pulang) return `<td class="c-ajar c-pulang" data-guru="${g.singkat}" data-w="${w}" title="Rakan sekelas · boleh terima semula kad relief kelas ini">${a.map(x=>kls(x.kelas)+masaLocengKhas(w,x.kelas)+'<small class="subj">'+x.subjek+'</small>').join('')}</td>`;}
       if(a.length) return `<td class="c-ajar">${a.map(x=>kls(x.kelas)+masaLocengKhas(w,x.kelas)+'<small class="subj">'+x.subjek+'</small>').join('')}</td>`;
       if((hariStatus()[g.singkat]?.blocked||[]).includes(w)) return '<td class="c-tiada" title="Sekatan waktu">SEKAT</td>';
-      if((DATA.free[h+'|'+w]||[]).includes(g.singkat)) return `<td class="c-free" data-guru="${g.singkat}" data-w="${w}" title="${tetapan.freeze.includes(g.singkat)?'Guru freeze · pilih secara manual':'Free'}">${tetapan.freeze.includes(g.singkat)?'❄️':''}</td>`;
+      if(freeSet[w].has(g.singkat)) return `<td class="c-free" data-guru="${g.singkat}" data-w="${w}" title="${freezeSet.has(g.singkat)?'Guru freeze · pilih secara manual':'Free'}">${freezeSet.has(g.singkat)?'❄️':''}</td>`;
       return `<td class="c-tiada c-klik" data-guru="${g.singkat}" data-w="${w}" title="Tidak bertugas · tekan untuk letak relief secara manual"></td>`;
     }).join('')+'</tr>';
   });
@@ -2548,8 +2583,21 @@ function lukisSenaraiPenggunaMaster(senarai) {
   const susun = [...senarai].sort((a, b) =>
     (urut[String(a.status).toUpperCase()] ?? 3) - (urut[String(b.status).toUpperCase()] ?? 3) ||
     String(a.emel).localeCompare(String(b.emel)));
-  $('senaraiPenggunaMaster').innerHTML = '<table><tr><th>Pengguna</th><th>Status</th><th>Tindakan</th></tr>' +
-    susun.map(x => '<tr><td><b>' + esc(x.emel) + '</b>' + (x.nama ? '<br><small>' + esc(x.nama) + '</small>' : '') +
+  const bilMenunggu = susun.filter(x => String(x.status).toUpperCase() === 'MENUNGGU').length;
+  // Sekolah besar: tick ramai pengguna menunggu atau lulus semua
+  // sekali gus, tidak perlu tekan Luluskan satu demi satu.
+  const barPukal = bilMenunggu
+    ? '<div class="baris" style="margin-bottom:10px">' +
+      '<button id="btnLulusTick" disabled>✔ Lulus yang ditick (0)</button>' +
+      '<button class="kedua" id="btnLulusSemuaMenunggu">✔✔ Lulus semua menunggu (' + bilMenunggu + ')</button></div>'
+    : '';
+  $('senaraiPenggunaMaster').innerHTML = barPukal +
+    '<table><tr><th></th><th>Pengguna</th><th>Status</th><th>Tindakan</th></tr>' +
+    susun.map(x => '<tr><td>' +
+      (String(x.status).toUpperCase() === 'MENUNGGU'
+        ? '<input type="checkbox" data-master-tick="' + esc(x.emel) + '" aria-label="Tick ' + esc(x.emel) + ' untuk diluluskan">'
+        : '') +
+      '</td><td><b>' + esc(x.emel) + '</b>' + (x.nama ? '<br><small>' + esc(x.nama) + '</small>' : '') +
       '<br><small>Daftar: ' + esc(fmtTarikh(x.tarikhDaftar)) + '</small></td>' +
       '<td>' + tagStatus(x.status) + '</td><td>' +
       (String(x.status).toUpperCase() !== 'AKTIF' ? '<button data-master-lulus="' + esc(x.emel) + '">✔ Luluskan</button>' : '') +
@@ -2621,10 +2669,32 @@ $('failLogoSekolah').addEventListener('change', async e => {
     toast('✅ Logo sekolah disimpan — kini dipakai pada gerbang, jadual dan cetakan semua pengguna sekolah ini');
   } catch (err) { toast('❌ ' + err.message); }
 });
+$('panelMaster').addEventListener('change', e => {
+  if (!e.target.matches('[data-master-tick]')) return;
+  const n = $('senaraiPenggunaMaster').querySelectorAll('[data-master-tick]:checked').length;
+  const b = $('btnLulusTick');
+  if (b) { b.disabled = !n; b.textContent = '✔ Lulus yang ditick (' + n + ')'; }
+});
 $('panelMaster').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   try {
-    if (b.dataset.masterLulus) {
+    if (b.id === 'btnLulusTick' || b.id === 'btnLulusSemuaMenunggu') {
+      const semua = b.id === 'btnLulusSemuaMenunggu';
+      const emelSenarai = [...$('senaraiPenggunaMaster').querySelectorAll('[data-master-tick]:checked')]
+        .map(x => x.dataset.masterTick);
+      const bil = semua
+        ? $('senaraiPenggunaMaster').querySelectorAll('[data-master-tick]').length
+        : emelSenarai.length;
+      if (!bil) return;
+      const sah = await modalMinta('Lulus pengguna pukal',
+        'Luluskan ' + bil + ' pengguna menunggu sekolah ini sekali gus? ' +
+        'Mereka terus boleh guna app selepas ini.',
+        undefined, undefined, 'Luluskan');
+      if (sah === null) return;
+      const j = await apiMaster('lulusPenggunaPukalSekolah',
+        semua ? { semuaMenunggu: true } : { emelSenarai });
+      toast('✔ ' + (j.diluluskan || 0) + ' pengguna diluluskan'); muatPanelMaster();
+    } else if (b.dataset.masterLulus) {
       await apiMaster('lulusPenggunaSekolah', { emel: b.dataset.masterLulus });
       toast('✔ Pengguna diluluskan'); muatPanelMaster();
     } else if (b.dataset.masterSekat) {
@@ -2839,6 +2909,13 @@ async function mulaGerbang() {
 /* Upload fail jadual: fail dihantar ke pelayan untuk disemak dan dibaca di sana. */
 async function prosesFailRoz(buf, namaFail) {
   const bait = new Uint8Array(buf);
+  // Sekolah besar 100 kelas / 200 guru failnya sekitar 2-3 MB dan
+  // diterima; hanya fail melampau besar ditolak dengan mesej jelas
+  // sebelum dihantar.
+  if (bait.length > 15 * 1024 * 1024)
+    throw new Error('Fail jadual ini terlalu besar (' + (bait.length / 1048576).toFixed(1) + ' MB, had 15 MB). Sila semak fail itu dan cuba eksport semula.');
+  if (bait.length < 1000)
+    throw new Error('Fail ini terlalu kecil, bukan fail jadual yang sah. Sila pilih fail jadual sekolah anda.');
   if (!/\.roz$/i.test(namaFail) || (bait[0] === 0x50 && bait[1] === 0x4b) || (bait[0] === 0xd0 && bait[1] === 0xcf))
     throw new Error('App ini terima fail jadual sahaja. Sila pilih fail jadual sekolah anda.');
   let binari = '';

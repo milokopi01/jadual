@@ -462,6 +462,7 @@ function laksana_(data) {
     case 'ambilDataSekolah': return tindakanAmbilDataSekolah_(data);
     case 'senaraiPenggunaSekolah': return tindakanSenaraiPenggunaSekolah_(data);
     case 'lulusPenggunaSekolah': return tindakanStatusPenggunaSekolah_(data, 'AKTIF');
+    case 'lulusPenggunaPukalSekolah': return tindakanLulusPukalSekolah_(data);
     case 'sekatPenggunaSekolah': return tindakanStatusPenggunaSekolah_(data, 'SEKAT');
     case 'tukarKataLaluanAdmin': return tindakanTukarKataLaluanAdmin_(data);
     case 'tetapkanNamaRujukan': return tindakanTetapkanNamaRujukan_(data);
@@ -562,6 +563,10 @@ function tindakanProsesRoz_(data) {
   const namaFail = String(data.namaFail || 'jadual.roz');
   if (!/\.roz$/i.test(namaFail)) throw 'App ini terima fail jadual sahaja. Sila pilih fail jadual sekolah anda.';
   if (!data.failBase64) throw 'Fail tidak diterima. Sila cuba upload semula.';
+  // Sekolah besar (100 kelas / 200 guru) failnya sekitar 2-3 MB;
+  // had 15 MB cukup luas dan elak fail bukan jadual yang melampau.
+  if (String(data.failBase64).length > 20000000)
+    throw 'Fail jadual ini terlalu besar (lebih 15 MB). Sila semak fail itu dan cuba eksport semula.';
   const baitAsal = Utilities.base64Decode(data.failBase64);
   const bait = baitAsal.map(x => x & 0xff);
   if ((bait[0] === 0x50 && bait[1] === 0x4b) || (bait[0] === 0xd0 && bait[1] === 0xcf))
@@ -657,6 +662,42 @@ function tindakanStatusPenggunaSekolah_(data, status) {
     throw 'Pengguna itu bukan pengguna sekolah ' + rekod.nama + '.';
   kemasKiniBaris_('PENGGUNA', p._baris, { status });
   return { emel: p.emel, kod: p.kod, status };
+}
+/* Lulus pengguna pukal untuk sekolah besar: Master Admin tick ramai
+   pengguna MENUNGGU atau lulus semua yang menunggu sekali gus.
+   Kata laluan admin sekolah disemak seperti tindakan master lain;
+   hanya pengguna MENUNGGU sekolah ini diluluskan, pengguna sekolah
+   lain, AKTIF dan SEKAT tidak diubah. Peraturan 10 pertama tidak
+   berubah. Status ditulis sekali gus satu lajur supaya 190 pengguna
+   tidak jadi 190 bacaan/tulisan berasingan. */
+function tindakanLulusPukalSekolah_(data) {
+  const kod = String(data.kod || '').trim().toUpperCase();
+  const { rekod } = pastikanRekodMasterAtauPemilik_(data, kod);
+  const kunci = LockService.getScriptLock();
+  kunci.waitLock(20000);
+  try {
+    const semua = penggunaSekolah_(kod);
+    const menunggu = semua.filter(x => String(x.status).toUpperCase() === 'MENUNGGU');
+    let sasaran;
+    if (data.semuaMenunggu) {
+      sasaran = menunggu;
+    } else {
+      const dipilih = new Set((Array.isArray(data.emelSenarai) ? data.emelSenarai : [])
+        .map(e => String(e).trim().toLowerCase()).filter(Boolean));
+      sasaran = menunggu.filter(x => dipilih.has(String(x.emel).trim().toLowerCase()));
+    }
+    if (!sasaran.length)
+      return { diluluskan: 0, emel: [], mesej: 'Tiada pengguna menunggu untuk diluluskan.' };
+    const sh = sheet_().getSheetByName('PENGGUNA');
+    const kepala = sh.getDataRange().getValues()[0].map(h => String(h).trim());
+    const jStatus = kepala.indexOf('status');
+    if (jStatus < 0) throw 'Struktur database pengguna tidak dikenali.';
+    const julat = sh.getRange(2, jStatus + 1, Math.max(1, sh.getLastRow() - 1), 1);
+    const nilai = julat.getValues();
+    sasaran.forEach(x => { nilai[x._baris - 2][0] = 'AKTIF'; });
+    julat.setValues(nilai);
+    return { diluluskan: sasaran.length, emel: sasaran.map(x => x.emel), kod: rekod.kod };
+  } finally { kunci.releaseLock(); }
 }
 function tindakanTukarKataLaluanAdmin_(data) {
   const kod = String(data.kod || '').trim().toUpperCase();
@@ -789,12 +830,33 @@ function julatMasaKad_(jadual, w, kelas) {
   const mula = minitMasa_(t.mula), tamat = minitMasa_(t.tamat);
   return mula !== null && tamat !== null && tamat > mula ? { mula, tamat } : null;
 }
+/* Indeks clash masa sebenar: slot guru hari dipilih dipetakan sekali
+   setiap jadual, bukan imbas semua slot untuk setiap calon relief.
+   Sekolah 100 kelas ada ribuan slot; imbasan penuh setiap calon
+   menjadikan kira relief lembap di pelayan. */
+const INDEKS_CLASH_ = new WeakMap();
+function indeksClash_(jadual, hari) {
+  let ikutHari = INDEKS_CLASH_.get(jadual);
+  if (!ikutHari) { ikutHari = new Map(); INDEKS_CLASH_.set(jadual, ikutHari); }
+  let peta = ikutHari.get(hari);
+  if (peta) return peta;
+  peta = new Map();
+  (jadual.kelas || []).forEach(k => {
+    if (k.hari !== hari) return;
+    const julat = julatMasaKad_(jadual, k.waktu, k.kelas);
+    if (!julat) return;
+    if (!peta.has(k.guru)) peta.set(k.guru, []);
+    peta.get(k.guru).push({ ...julat, waktu: k.waktu, kelas: k.kelas });
+  });
+  ikutHari.set(hari, peta);
+  return peta;
+}
 function clashMasaSebenar_(jadual, hari, g, row, rows, ignore) {
   const a = julatMasaKad_(jadual, row.waktu, row.kelas);
   if (!a) return false;
   const bertindih = b => b && a.mula < b.tamat && b.mula < a.tamat;
-  if (jadual.kelas.some(k => k.hari === hari && k.guru === g &&
-      !(k.waktu === row.waktu && k.kelas === row.kelas) && bertindih(julatMasaKad_(jadual, k.waktu, k.kelas)))) return true;
+  const slotGuru = indeksClash_(jadual, hari).get(g) || [];
+  if (slotGuru.some(k => !(k.waktu === row.waktu && k.kelas === row.kelas) && bertindih(k))) return true;
   return rows.some((r, i) => i !== ignore && r.pengganti === g && bertindih(julatMasaKad_(jadual, r.waktu, r.kelas)));
 }
 
@@ -898,6 +960,13 @@ function huraiRoz(input){
  const i16=o=>dv.getInt16(o,true), i32=o=>dv.getInt32(o,true);
  const teks=(o,n)=>{let s='';for(let i=0;i<n;i++)s+=String.fromCharCode(b[o+i]);return s;};
  const bolehCetak=(o,n)=>{for(let i=0;i<n;i++){const c=b[o+i];if(c<32||c>126)return false;}return true;};
+ // Rentetan penuh fail dibina sekali dan dikongsi semua imbasan penanda;
+ // fail sekolah besar beberapa MB tidak dibina berulang kali.
+ const teksPenuh=teks(0,b.length);
+ // Had indeks rekod ikut saiz fail: rekod berindeks berjarak sekurang-
+ // kurangnya 40 bait, jadi bilangan rekod maksimum berkadar saiz fail.
+ // Sekolah 100 kelas boleh ada ribuan pelajaran/kumpulan melebihi 3000.
+ const hadIndeks=Math.max(3000,Math.min(60000,Math.floor(b.length/40)));
 
  /* ---- rantaian rekod berindeks (kumpulan=6, pelajaran=7, hari=8) ---- */
  function rantaian(jenis,maksJarak,sah){maksJarak=maksJarak||350;
@@ -905,7 +974,7 @@ function huraiRoz(input){
   for(let i=4;i+8<=b.length;i++){
    if(b[i]!==0||b[i+1]!==1||b[i+2]!==0||b[i+3]!==0||b[i+4]!==0||b[i+5]!==jenis||b[i+6]!==0||b[i+7]!==0)continue;
    const r=i-4, idx=i16(r);
-   if(i16(r+2)!==0||idx<0||idx>3000)continue;
+   if(i16(r+2)!==0||idx<0||idx>hadIndeks)continue;
    if(!peta.has(idx))peta.set(idx,[]);
    peta.get(idx).push(r);
   }
@@ -913,7 +982,7 @@ function huraiRoz(input){
   for(const mula of peta.get(0)||[]){
    if(sah&&!sah(mula))continue;
    const seq=[mula];let pos=mula;
-   for(let idx=1;idx<3000;idx++){
+   for(let idx=1;idx<hadIndeks;idx++){
     const calon=(peta.get(idx)||[]).filter(r=>r-pos>=40&&r-pos<=maksJarak&&(!sah||sah(r)));
     if(!calon.length)break;
     pos=Math.min(...calon);seq.push(pos);
@@ -945,7 +1014,7 @@ function huraiRoz(input){
  /* ---- entiti berpenanda: subjek #3375, guru 1|...;, kelas 0|...;, bilik 3|...; ---- */
  function entitiPenanda(regex,tapis){
   const hasil=[];
-  const s=teks(0,b.length);
+  const s=teksPenuh;
   let m;
   while((m=regex.exec(s))!==null){
    if(tapis&&!tapis(m[1]))continue;
@@ -975,12 +1044,15 @@ function huraiRoz(input){
   if(o<b.length&&b[o]===0)o++;
   if(o+8>b.length)return;
   const bil=i32(o+4);
-  if(bil<1||bil>40)return;
-  const senarai=[];
+  // Kelas sekolah besar boleh ada jauh lebih 40 kumpulan (pecahan
+  // subjek/agama/bahasa). Had ikut saiz fail; indeks mesti dalam julat
+  // dan tidak berulang, pemetaan 100% tetap disemak selepas ini.
+  if(bil<1||bil>2000||o+8+4*bil>b.length)return;
+  const senarai=[],lihat=new Set();
   for(let i=0;i<bil;i++){
    const gi=i32(o+8+4*i);
-   if(gi<0||gi>3000)return;
-   senarai.push(gi);
+   if(gi<0||gi>hadIndeks||lihat.has(gi))return;
+   lihat.add(gi);senarai.push(gi);
   }
   k.kumpulanIdx=senarai;
  });
@@ -1014,7 +1086,13 @@ function huraiRoz(input){
  });
 
  /* ---- kumpulan kelas ---- */
- const rekodKumpulan=rantaian(6);
+ // Rekod kumpulan sekolah besar boleh berjarak lebih 350 bait; calon
+ // jarak besar mesti ada pasangan nama yang sah. Jika rantaian
+ // berpengesah lebih pendek dari cara lama, cara lama dikekalkan.
+ const sahRekodNama=r=>!!pasanganRekod(r);
+ const kumpulanJarakBesar=rantaian(6,4000,sahRekodNama);
+ const kumpulanCaraLama=rantaian(6);
+ const rekodKumpulan=kumpulanJarakBesar.length>=kumpulanCaraLama.length?kumpulanJarakBesar:kumpulanCaraLama;
  if(!rekodKumpulan.length)throw 'Kumpulan kelas tidak dijumpai dalam fail jadual ini.';
  const kumpulan=[];let kelasSemasa=-1;
  rekodKumpulan.forEach(r=>{
@@ -1044,7 +1122,9 @@ function huraiRoz(input){
  kumpulan.forEach((k,i)=>{k.kelas=petaKumpulanKelas.get(i);});
 
  /* ---- hari persekolahan ---- */
- const rekodHari=rantaian(8);
+ const hariJarakBesar=rantaian(8,4000,sahRekodNama);
+ const hariCaraLama=rantaian(8);
+ const rekodHari=hariJarakBesar.length>=hariCaraLama.length?hariJarakBesar:hariCaraLama;
  const amaran=[];
  let hari=[];
  if(rekodHari.length>2){
@@ -1070,8 +1150,8 @@ function huraiRoz(input){
   if(bk<0||bk>kumpulan.length||r+90+4*bk>b.length)return false;
   for(let i=0;i<bk;i++){const gi=i32(r+90+4*i);if(gi<0||gi>=kumpulan.length)return false;}
   const tp=90+4*bk,bg=i16(r+tp);
-  if(bg<0||bg>1000||r+tp+4+4*bg>b.length)return false;
-  for(let i=0;i<bg;i++){const gi=i32(r+tp+4+4*i);if(gi<0||gi>3000)return false;}
+  if(bg<0||bg>5000||r+tp+4+4*bg>b.length)return false;
+  for(let i=0;i<bg;i++){const gi=i32(r+tp+4+4*i);if(gi<0||gi>hadIndeks)return false;}
   const sj=i16(r+82);
   return sj>=0&&sj<subjek.length;
  };
@@ -1086,7 +1166,7 @@ function huraiRoz(input){
   // Bilangan guru satu pelajaran boleh melebihi 30 (cth. perhimpunan
   // semua guru); had ikut saiz fail dan rujukan disemak dalam julat
   // senarai guru selepas ini.
-  if(bilGuru<0||bilGuru>1000||r+tp+4+4*bilGuru>b.length)throw 'Struktur pelajaran dalam fail jadual ini tidak dikenali.';
+  if(bilGuru<0||bilGuru>5000||r+tp+4+4*bilGuru>b.length)throw 'Struktur pelajaran dalam fail jadual ini tidak dikenali.';
   const guruIdx=[];
   for(let i=0;i<bilGuru;i++)guruIdx.push(i32(r+tp+4+4*i));
   // Senarai bilik selepas senarai guru (10001 = bilik kelas sendiri).
@@ -1094,7 +1174,7 @@ function huraiRoz(input){
   const bp=r+tp+4+4*bilGuru;
   if(bp+4<=b.length){
    const bilBilik=i32(bp);
-   if(bilBilik>=0&&bilBilik<=500&&bp+4+4*bilBilik<=b.length)for(let i=0;i<bilBilik;i++)bilikIdx.push(i32(bp+4+4*i));
+   if(bilBilik>=0&&bilBilik<=2000&&bp+4+4*bilBilik<=b.length)for(let i=0;i<bilBilik;i++)bilikIdx.push(i32(bp+4+4*i));
   }
   return {tempohKad:b[r+61]+1,subjek:i16(r+82),kumpulan:kumpulanIdx,guru:guruIdx,bilik:bilikIdx};
  });
@@ -1103,13 +1183,13 @@ function huraiRoz(input){
  pelajaran.forEach(p=>{
   if(p.subjek<0||p.subjek>=subjek.length||
      p.kumpulan.some(gi=>gi<0||gi>=kumpulan.length)||
-     p.guru.some(gi=>gi<0||gi>3000))
+     p.guru.some(gi=>gi<0||gi>hadIndeks))
    throw 'Rujukan subjek, kumpulan atau guru dalam fail jadual ini tidak sepadan dengan senarai dalam fail. App tidak akan meneka kerana relief boleh salah.';
  });
  // Sesetengah fail ada guru tambahan di hujung senarai tanpa penanda biasa.
  const guruMaks=Math.max(-1,...pelajaran.flatMap(p=>p.guru));
  if(guruMaks>=guru.length){
-  const s=teks(0,b.length);
+  const s=teksPenuh;
   const penanda=[...s.matchAll(/1\|[^;]{0,60};/g)];
   const dari=penanda.length?penanda[penanda.length-1].index:0;
   const hingga=rekodKumpulan[0]||b.length;
@@ -1174,12 +1254,14 @@ function huraiRoz(input){
  const waktu={}, kelasSlot=[], aktivitiSlot=[], mengajar=new Set(), guruAdaKelas=new Set();
  hari.forEach(h=>{waktu[h]=[];});
  const labelKelas=p=>{
+  if(p._labelKelas)return p._labelKelas;
   const label=[...new Set(p.kumpulan.map(ki=>{
    const k=kumpulan[ki];
    const nama=kelasNama[k.kelas]||('Kelas '+(k.kelas+1));
    return k.seluruh||!k.nama?nama:nama+' ('+k.nama+')';
   }))];
-  return label.join(', ');
+  p._labelKelas=label.join(', ');
+  return p._labelKelas;
  };
  kad.forEach(k=>{
   const p=pelajaran[k.pelajaran];
@@ -1232,16 +1314,22 @@ function huraiRoz(input){
  });
  // Audit ketepatan: clash guru dan tempoh kad luar julat mesti
  // dilaporkan, bukan senyap menghasilkan relief yang salah.
- const kiraMengajar=new Map();
+ // Peta kunci guru|hari|waktu menjadikan audit O(n) untuk ribuan slot
+ // sekolah besar, bukan tapis semula semua slot bagi setiap slot.
+ const petaClash=new Map();
  kelasSlot.forEach(k=>{
-  const kunci=k.guru+'|'+k.hari+'|'+k.waktu+'|'+k.subjek;
-  kiraMengajar.set(kunci,(kiraMengajar.get(kunci)||0)+1);
+  const kunci=k.guru+'|'+k.hari+'|'+k.waktu;
+  let e=petaClash.get(kunci);
+  if(!e){e={subjek:new Set(),subjekKelas:new Set()};petaClash.set(kunci,e);}
+  e.subjek.add(k.subjek);
+  e.subjekKelas.add(k.subjek+'|'+k.kelas.split(' (')[0]);
  });
- const clashGuru=[...new Set(kelasSlot.filter(k=>{
-  const sama=kelasSlot.filter(x=>x.guru===k.guru&&x.hari===k.hari&&x.waktu===k.waktu);
-  return new Set(sama.map(x=>x.subjek+'|'+x.kelas.split(' (')[0])).size>1 &&
-   new Set(sama.map(x=>x.subjek)).size>1;
- }).map(k=>k.guru+' '+k.hari+' Waktu '+k.waktu))];
+ const clashGuru=[];
+ kelasSlot.forEach(k=>{
+  const e=petaClash.get(k.guru+'|'+k.hari+'|'+k.waktu);
+  const label=k.guru+' '+k.hari+' Waktu '+k.waktu;
+  if(e.subjekKelas.size>1&&e.subjek.size>1&&!clashGuru.includes(label))clashGuru.push(label);
+ });
  if(clashGuru.length)amaran.push('Audit jumpa '+clashGuru.length+' clash guru (guru sama, masa sama, subjek berbeza): '+clashGuru.slice(0,5).join('; ')+'. Semak jadual asal sebelum guna relief.');
  pelajaran.forEach(p=>{
   if(p.tempohKad<1||p.tempohKad>5)amaran.push('Ada kad pelajaran dengan tempoh luar julat dalam fail; semak jadual asal.');
@@ -1301,7 +1389,7 @@ function huraiRoz(input){
  }
  const offsetLabel=new Set(labelJadual.map(x=>x.offset));
  const rantaianMasa=[];
- for(let o=400;o<4000&&!rantaianMasa.length;o+=2){
+ for(let o=400;o<20000&&!rantaianMasa.length;o+=2){
   const m=masaDi(o);
   if(m&&m.tamat-m.mula>=10)rantaianMasa.push(m);
  }
@@ -1350,7 +1438,7 @@ function huraiRoz(input){
     varian (rehat yang bermula sebelum masa label utama). Kelas lain
     guna set utama. */
  const semuaMasaBlok=[];
- for(let o=400;o<260000&&o+16<=b.length;o++){
+ for(let o=400;o<Math.min(b.length,1200000)&&o+16<=b.length;o++){
   const m=masaDi(o);
   if(m&&m.tamat-m.mula>=10&&(i32(o+4)%5===0)&&(i32(o+12)%5===0))semuaMasaBlok.push(m);
  }
@@ -1440,7 +1528,7 @@ function huraiRoz(input){
  }
  /* ---- nama sekolah, tahun, alamat ---- */
  function medanSekolah(penanda){
-  const s=teks(0,b.length), i=s.indexOf(penanda);
+  const s=teksPenuh, i=s.indexOf(penanda);
   if(i<0)return '';
   const ln=b[i+penanda.length];
   if(!ln||ln>120||i+penanda.length+1+ln>b.length||!bolehCetak(i+penanda.length+1,ln))return '';
@@ -1529,43 +1617,56 @@ function weeklyCounts(records,date,startDay=1){
 const PREP=new WeakMap();
 function prep(ctx){
  let p=PREP.get(ctx); if(p) return p;
- const {data,day}=ctx, teach=new Set(), per={};
- data.kelas.forEach(k=>{if(k.hari===day){teach.add(k.guru+'|'+k.waktu);(per[k.guru]||(per[k.guru]=new Set())).add(k.waktu);}});
+ const {data,day}=ctx, teach=new Set(), per={}, rakan=new Map();
+ data.kelas.forEach(k=>{if(k.hari===day){
+  teach.add(k.guru+'|'+k.waktu);
+  (per[k.guru]||(per[k.guru]=new Set())).add(k.waktu);
+  const kunci=k.kelas+'|'+k.waktu;
+  if(!rakan.has(kunci))rakan.set(kunci,[]);
+  if(!rakan.get(kunci).includes(k.guru))rakan.get(kunci).push(k.guru);
+ }});
  const loads=Object.fromEntries(data.guru.map(g=>[g.singkat,per[g.singkat]?.size||0]));
  const free={}; (data.waktu[day]||[]).forEach(w=>free[w]=new Set(data.free[day+'|'+w]||[]));
- p={teach,loads,max:Math.max(0,...Object.values(loads)),free,periods:new Set(data.waktu[day]||[])};
+ p={teach,loads,max:Math.max(0,...Object.values(loads)),free,periods:new Set(data.waktu[day]||[]),rakan,
+    senaraiGuru:data.guru.map(g=>g.singkat)};
  PREP.set(ctx,p); return p;
 }
 // Co-teachers: other teachers timetabled in the SAME class at the SAME period.
 // When one is absent, a present co-teacher is already in that classroom, so they
 // are the natural first relief pick even though they are not "free".
 function coTeachers(ctx,row){
- const {data,day,absent=[],status={}}=ctx;
- return data.kelas
-  .filter(k=>k.hari===day&&k.waktu===row.waktu&&k.kelas===row.kelas&&k.guru!==row.guruAsal)
-  .map(k=>k.guru)
-  .filter((g,i,a)=>a.indexOf(g)===i)
+ const {absent=[],status={}}=ctx;
+ const P=prep(ctx);
+ return (P.rakan.get(row.kelas+'|'+row.waktu)||[])
+  .filter(g=>g!==row.guruAsal)
   .filter(g=>!absent.includes(g)&&(!status[g]?.reason||status[g].reason==='Hadir'))
   .sort((a,b)=>a.localeCompare(b));
 }
 function candidates(ctx,row,rows,ignore=-1){
  const {data,day,absent,frozen,emergency,status={},weekly={},history={}}=ctx;
  // Priority: a present co-teacher of the same class/period takes the slot first.
- const co=coTeachers(ctx,row).filter(g=>!rows.some((r,i)=>i!==ignore&&r.waktu===row.waktu&&r.pengganti===g));
+ const P=prep(ctx), periods=[...P.periods];
+ // Peta relief mengikut waktu dibina sekali; calon tidak imbas semua
+ // baris relief untuk setiap guru (sekolah besar: ratusan baris).
+ const reliefWaktu=new Map(), counts={};
+ rows.forEach((r,i)=>{if(i!==ignore&&r.pengganti){
+  if(!reliefWaktu.has(r.waktu))reliefWaktu.set(r.waktu,new Set());
+  reliefWaktu.get(r.waktu).add(r.pengganti);
+  counts[r.pengganti]=(counts[r.pengganti]||0)+1;
+ }});
+ const co=coTeachers(ctx,row).filter(g=>!reliefWaktu.get(row.waktu)?.has(g));
  if(co.length) return co;
- const P=prep(ctx), periods=[...P.periods], assigned=rows.filter((r,i)=>i!==ignore&&r.pengganti);
  const loads=P.loads, max=P.max;
- const counts={}; assigned.forEach(r=>counts[r.pengganti]=(counts[r.pengganti]||0)+1);
  const available=(g,w)=>P.periods.has(w)&&!!P.free[w]?.has(g)&&
   !P.teach.has(g+'|'+w)&&
   !(status[g]?.blocked||[]).includes(w)&&!absent.includes(g)&&(!status[g]?.reason||status[g].reason==='Hadir')&&
-  !assigned.some(r=>r.waktu===w&&r.pengganti===g);
- const base=data.guru.map(g=>g.singkat).filter(g=>!absent.includes(g)&&(!status[g]?.reason||status[g].reason==='Hadir')&&loads[g]<max);
+  !reliefWaktu.get(w)?.has(g);
+ const base=P.senaraiGuru.filter(g=>!absent.includes(g)&&(!status[g]?.reason||status[g].reason==='Hadir')&&loads[g]<max);
  // Never stack a relief onto an already packed stretch: the run of consecutive busy
  // periods (own lessons + reliefs) including this slot must stay within the limit.
  // Limit 2: after 2 back-to-back periods the teacher must rest before any relief.
  const maxRun=ctx.maxConsecutive||2;
- const busy=(g,w)=>P.teach.has(g+'|'+w)||assigned.some(r=>r.waktu===w&&r.pengganti===g);
+ const busy=(g,w)=>P.teach.has(g+'|'+w)||!!reliefWaktu.get(w)?.has(g);
  const runOk=g=>{let n=1;for(let w=row.waktu-1;busy(g,w);w--)n++;for(let w=row.waktu+1;busy(g,w);w++)n++;return n<=maxRun;};
  // AUTO only: a teacher with no own class today takes at most 2 reliefs (manual has no cap).
  const capOk=g=>!(loads[g]===0&&(counts[g]||0)>=(ctx.maxIdleRelief||2));
@@ -1594,18 +1695,25 @@ function candidates(ctx,row,rows,ignore=-1){
 }
 function manualCandidates(ctx,row,rows,ignore=-1){
  const {data,day,absent=[],status={}}=ctx;
+ const P=prep(ctx);
+ const reliefSamaWaktu=new Set();
+ rows.forEach((r,i)=>{if(i!==ignore&&r.waktu===row.waktu&&r.pengganti)reliefSamaWaktu.add(r.pengganti);});
  // Co-teachers teach this very period, so they fail the "not teaching" filter
  // below; list them first so the teacher can hand the slot back if declined.
- const co=coTeachers(ctx,row).filter(g=>!rows.some((r,i)=>i!==ignore&&r.waktu===row.waktu&&r.pengganti===g));
+ const co=coTeachers(ctx,row).filter(g=>!reliefSamaWaktu.has(g));
+ const coSet=new Set(co), absentSet=new Set(absent);
+ const waktuSah=P.periods.has(row.waktu);
  // Manual mode: admin bebas memilih mana-mana guru, tiada had relief.
- const rest=data.guru.map(g=>g.singkat).filter(g=>
-  !co.includes(g)&&
-  (data.waktu[day]||[]).includes(row.waktu)&&
+ // Semakan mengajar guna set indeks guru|waktu, bukan imbas semua slot
+ // untuk setiap guru.
+ const rest=P.senaraiGuru.filter(g=>
+  !coSet.has(g)&&
+  waktuSah&&
   // Manual only: teachers off the free list (tidak bertugas) may be placed by hand, never by the auto engine.
-  !data.kelas.some(k=>k.hari===day&&k.waktu===row.waktu&&k.guru===g)&&
-  !absent.includes(g)&&(!status[g]?.reason||status[g].reason==='Hadir')&&
+  !P.teach.has(g+'|'+row.waktu)&&
+  !absentSet.has(g)&&(!status[g]?.reason||status[g].reason==='Hadir')&&
   !(status[g]?.blocked||[]).includes(row.waktu)&&
-  !rows.some((r,i)=>i!==ignore&&r.waktu===row.waktu&&r.pengganti===g)&&
+  !reliefSamaWaktu.has(g)&&
   !(ctx.clash&&ctx.clash(g,row,rows,ignore))
  ).sort((a,b)=>a.localeCompare(b));
  return co.concat(rest);
@@ -1647,13 +1755,15 @@ function assign(ctx,rows){
   if(!moved) break;
  }
  // Repair: move a 3rd+ relief to a teacher with fewer than 2 when one fits.
- const lim=ctx.softDailyRelief||2, cnt=g=>result.filter(x=>x.pengganti===g).length;
+ const lim=ctx.softDailyRelief||2;
  for(let round=0;round<3;round++){
   let moved=false;
+  const kira={}; result.forEach(x=>{if(x.pengganti)kira[x.pengganti]=(kira[x.pengganti]||0)+1;});
+  const cnt=g=>kira[g]||0;
   result.forEach((r,i)=>{
    if(!r.pengganti||coTeachers(ctx,r).includes(r.pengganti)||cnt(r.pengganti)<=lim) return;
    const pick=candidates(ctx,r,result,i).find(g=>g!==r.pengganti&&cnt(g)<lim);
-   if(pick){r.pengganti=pick;moved=true;}
+   if(pick){kira[r.pengganti]--;kira[pick]=(kira[pick]||0)+1;r.pengganti=pick;moved=true;}
   });
   if(!moved) break;
  }
