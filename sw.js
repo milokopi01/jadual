@@ -1,7 +1,7 @@
 // Service worker Jadual Ganti Pro — kulit app sahaja.
 // Parser fail jadual dan enjin relief TIDAK ada dalam frontend; kedua-duanya
 // berjalan di pelayan dan tidak dicache di peranti pengguna.
-const CACHE = 'jadual-ganti-pro-v4-2';
+const CACHE = 'jadual-ganti-pro-v4-3';
 const ASET = ['./', './index.html', './404.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)

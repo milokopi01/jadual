@@ -900,7 +900,7 @@ function huraiRoz(input){
  const bolehCetak=(o,n)=>{for(let i=0;i<n;i++){const c=b[o+i];if(c<32||c>126)return false;}return true;};
 
  /* ---- rantaian rekod berindeks (kumpulan=6, pelajaran=7, hari=8) ---- */
- function rantaian(jenis){
+ function rantaian(jenis,maksJarak,sah){maksJarak=maksJarak||350;
   const peta=new Map();
   for(let i=4;i+8<=b.length;i++){
    if(b[i]!==0||b[i+1]!==1||b[i+2]!==0||b[i+3]!==0||b[i+4]!==0||b[i+5]!==jenis||b[i+6]!==0||b[i+7]!==0)continue;
@@ -911,9 +911,10 @@ function huraiRoz(input){
   }
   let terbaik=[];
   for(const mula of peta.get(0)||[]){
+   if(sah&&!sah(mula))continue;
    const seq=[mula];let pos=mula;
    for(let idx=1;idx<3000;idx++){
-    const calon=(peta.get(idx)||[]).filter(r=>r-pos>=40&&r-pos<=350);
+    const calon=(peta.get(idx)||[]).filter(r=>r-pos>=40&&r-pos<=maksJarak&&(!sah||sah(r)));
     if(!calon.length)break;
     pos=Math.min(...calon);seq.push(pos);
    }
@@ -1057,15 +1058,35 @@ function huraiRoz(input){
  }
 
  /* ---- pelajaran ---- */
- const rekodPelajaran=rantaian(7);
+ // Rekod pelajaran boleh jadi besar (cth. perhimpunan: banyak kumpulan
+ // dan semua guru dalam satu rekod), jadi jarak ke rekod seterusnya
+ // boleh melebihi 350 bait. Had jarak pelajaran dilonggarkan; calon
+ // terdekat tetap dipilih dan semua rujukan tetap disemak dalam julat.
+ // Calon rekod pelajaran mesti lulus semakan rujukan dalam julat
+ // supaya rantaian jarak besar tidak tersambung ke jadual lain dalam
+ // fail yang kebetulan guna indeks seterusnya.
+ const sahPelajaran=r=>{
+  const bk=i16(r+86);
+  if(bk<0||bk>kumpulan.length||r+90+4*bk>b.length)return false;
+  for(let i=0;i<bk;i++){const gi=i32(r+90+4*i);if(gi<0||gi>=kumpulan.length)return false;}
+  const tp=90+4*bk,bg=i16(r+tp);
+  if(bg<0||bg>1000||r+tp+4+4*bg>b.length)return false;
+  for(let i=0;i<bg;i++){const gi=i32(r+tp+4+4*i);if(gi<0||gi>3000)return false;}
+  const sj=i16(r+82);
+  return sj>=0&&sj<subjek.length;
+ };
+ const rekodPelajaran=rantaian(7,4000,sahPelajaran);
  if(!rekodPelajaran.length)throw 'Pelajaran tidak dijumpai dalam fail jadual ini. Jadual mungkin belum dibina.';
  const pelajaran=rekodPelajaran.map(r=>{
   const bilKumpulan=i16(r+86);
-  if(bilKumpulan<0||bilKumpulan>30)throw 'Struktur pelajaran dalam fail jadual ini tidak dikenali.';
+  if(bilKumpulan<0||bilKumpulan>kumpulan.length||r+90+4*bilKumpulan>b.length)throw 'Struktur pelajaran dalam fail jadual ini tidak dikenali.';
   const kumpulanIdx=[];
   for(let i=0;i<bilKumpulan;i++)kumpulanIdx.push(i32(r+90+4*i));
   const tp=90+4*bilKumpulan, bilGuru=i16(r+tp);
-  if(bilGuru<0||bilGuru>30)throw 'Struktur pelajaran dalam fail jadual ini tidak dikenali.';
+  // Bilangan guru satu pelajaran boleh melebihi 30 (cth. perhimpunan
+  // semua guru); had ikut saiz fail dan rujukan disemak dalam julat
+  // senarai guru selepas ini.
+  if(bilGuru<0||bilGuru>1000||r+tp+4+4*bilGuru>b.length)throw 'Struktur pelajaran dalam fail jadual ini tidak dikenali.';
   const guruIdx=[];
   for(let i=0;i<bilGuru;i++)guruIdx.push(i32(r+tp+4+4*i));
   // Senarai bilik selepas senarai guru (10001 = bilik kelas sendiri).
@@ -1073,7 +1094,7 @@ function huraiRoz(input){
   const bp=r+tp+4+4*bilGuru;
   if(bp+4<=b.length){
    const bilBilik=i32(bp);
-   if(bilBilik>=0&&bilBilik<=30)for(let i=0;i<bilBilik;i++)bilikIdx.push(i32(bp+4+4*i));
+   if(bilBilik>=0&&bilBilik<=500&&bp+4+4*bilBilik<=b.length)for(let i=0;i<bilBilik;i++)bilikIdx.push(i32(bp+4+4*i));
   }
   return {tempohKad:b[r+61]+1,subjek:i16(r+82),kumpulan:kumpulanIdx,guru:guruIdx,bilik:bilikIdx};
  });
@@ -1137,7 +1158,7 @@ function huraiRoz(input){
   return {kad,belumLetak,sah,akhir:pos};
  }
  let kadTerbaik=null;
- for(let off=pelajaranTerakhir+100;off<pelajaranTerakhir+700&&off+8<=b.length;off++){
+ for(let off=pelajaranTerakhir+100;off<pelajaranTerakhir+2500&&off+8<=b.length;off++){
   const bilKad=i32(off);
   if(bilKad<10||bilKad>20000||i32(off+4)!==-1)continue;
   const hasil=cubaKad(off,bilKad);
@@ -1287,7 +1308,7 @@ function huraiRoz(input){
  while(rantaianMasa.length&&rantaianMasa.length<20){
   const sebelum=rantaianMasa[rantaianMasa.length-1];
   let jumpa=null;
-  for(let o=sebelum.offset+15000;o<sebelum.offset+19000&&o+16<=b.length;o+=2){
+  for(let o=sebelum.offset+15000;o<sebelum.offset+19000&&o+16<=b.length;o++){
    const m=masaDi(o);
    if(m&&m.mula===sebelum.tamat){jumpa=m;break;}
   }
@@ -1296,7 +1317,7 @@ function huraiRoz(input){
   // diteruskan dari tamat label, tetapi label tidak dikira waktu.
   if(offsetLabel.has(jumpa.offset)){
    let seterusnya=null;
-   for(let o=jumpa.offset+15000;o<jumpa.offset+19000&&o+16<=b.length;o+=2){
+   for(let o=jumpa.offset+15000;o<jumpa.offset+19000&&o+16<=b.length;o++){
     const m=masaDi(o);
     if(m&&m.mula===jumpa.tamat){seterusnya=m;break;}
    }
@@ -1371,7 +1392,7 @@ function huraiRoz(input){
    if(r.length>=4)rantaiPra=r;
   }
  }
- const masaKelas={},labelMasaKelas={};
+ const masaKelas={},labelMasaKelas={};let amaranLocengTambahan=false;
  // Amaran jika ada rantaian loceng tambahan yang tidak terpetak kepada
  // mana-mana kelas, supaya masa tidak senyap-senyap salah.
  if(rantaianMasa.length){
@@ -1379,7 +1400,7 @@ function huraiRoz(input){
   const calonLain=semuaMasaBlok.filter(m=>Math.abs(m.offset-mulaUtama.offset)<3000&&
    m.mula!==mulaUtama.mula&&!(rantaiPra&&m.offset===rantaiPra[0].offset));
   const rantaiLain=calonLain.map(m=>rantaianDari(m)).filter(r=>r.length>=4);
-  if(rantaiLain.length)amaran.push('Ada '+rantaiLain.length+' set masa loceng tambahan dalam fail yang belum dapat dipetakan kepada kelas tertentu. Semak masa jadual kelas yang guna loceng khas lawan jadual asal sekolah.');
+  if(rantaiLain.length){amaranLocengTambahan=true;amaran.push('Ada '+rantaiLain.length+' set masa loceng tambahan dalam fail yang belum dapat dipetakan kepada kelas tertentu. Semak masa jadual kelas yang guna loceng khas lawan jadual asal sekolah.');}
  }
  kelasNama.forEach(namaKelas=>{
   const mk={};let labelMk=null;
@@ -1406,6 +1427,17 @@ function huraiRoz(input){
   }
   if(Object.keys(mk).length){masaKelas[namaKelas]=mk;labelMasaKelas[namaKelas]=labelMk;}
  });
+ // Set loceng yang menyimpang di tengah hari (cth. rehat lebih awal
+ // untuk sesetengah tahun) tanpa label REHAT TAHUN tidak boleh
+ // dipetakan kepada kelas tanpa tag sahih dalam fail. Beri amaran
+ // jelas dan jangan meneka kelasnya.
+ if(rantaianMasa.length&&!amaranLocengTambahan&&!Object.keys(masaKelas).length){
+  const menyimpang=semuaMasaBlok.filter(m=>rantaianMasa.some(u=>
+   Math.abs(m.offset-u.offset)<3000&&(m.mula!==u.mula||m.tamat!==u.tamat)));
+  const rantaiMenyimpang=menyimpang.length?rantaianDari(menyimpang[0]):[];
+  if(rantaiMenyimpang.length>=3)
+   amaran.push('Ada set masa loceng tambahan dalam fail yang menyimpang dari set utama (mula '+fmtMasa(rantaiMenyimpang[0].mula)+') tetapi belum dapat dipetakan kepada kelas tertentu kerana tiada label tahun dalam fail. Masa kelas yang guna loceng khas itu mungkin berbeza; semak lawan jadual asal sekolah.');
+ }
  /* ---- nama sekolah, tahun, alamat ---- */
  function medanSekolah(penanda){
   const s=teks(0,b.length), i=s.indexOf(penanda);

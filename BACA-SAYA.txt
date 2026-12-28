@@ -1,3 +1,15 @@
+v4.3: Parser mesra variasi fail sekolah lain. Rekod pelajaran
+besar (cth. perhimpunan banyak kumpulan dan semua guru dalam
+satu rekod) kini diterima: rantaian pelajaran jarak besar
+dengan pengesah rujukan dalam julat, had bilangan kumpulan
+ikut senarai kumpulan fail, had guru/bilik ikut saiz fail,
+imbasan masa loceng langkah 1 (offset blok masa boleh ganjil),
+tetingkap kepala kad lebih luas, dan amaran jelas jika set
+loceng menyimpang belum dapat dipetakan kepada kelas. Semakan
+pemetaan kumpulan 100% dan rujukan dalam julat kekal. Code.gs
+berubah, deploy Apps Script New version perlu, URL Web App
+kekal sama.
+
 v4.2: Minggu sekolah sentiasa automatik ikut fail jadual.
 Dropdown Minggu sekolah dibuang dari semua paparan telefon
 dan komputer; app terus automatik, tiada pilihan manual
