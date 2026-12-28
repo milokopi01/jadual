@@ -1,3 +1,11 @@
+v4.4.1: API_URL index.html baris ke-5 ditukar kepada Web App
+backend v4.4 projek baharu yang sudah deploy:
+https://script.google.com/macros/s/AKfycbx3bzOfNPSjGT7dI7Qn-va4FDDTS7vMHjafPV9MLtyR2ioKlT4kPaV_-afTxZ4afwG9/exec
+Konfigurasi lain tidak diubah. Cache service worker
+jadual-ganti-pro-v4-4-1 supaya semua sekolah ambil frontend
+baharu dan terus guna backend v4.4 projek baharu selepas
+refresh.
+
 v4.4: Skala sekolah besar 100 kelas / 200 guru. Parser: had
 indeks rekod ikut saiz fail (bukan 3000 buta), kumpulan setiap
 kelas bukan maksimum 40, rantaian kumpulan/hari jarak besar
