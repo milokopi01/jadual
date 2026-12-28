@@ -1,3 +1,10 @@
+v4.3.1: API_URL index.html baris ke-5 ditukar kepada Web App
+backend projek baharu v4.3 yang sudah deploy:
+https://script.google.com/macros/s/AKfycbxH_wsffCLv1Tc0_bGlTaS5Z4uqSIcMJjsIoOIPBRjGa2gq-SaCBVJ1fXfQ-5MdQWv8/exec
+Konfigurasi lain tidak diubah. Cache service worker
+jadual-ganti-pro-v4-3-1 supaya semua sekolah ambil frontend
+baharu dan terus guna backend baharu selepas refresh.
+
 v4.3: Parser mesra variasi fail sekolah lain. Rekod pelajaran
 besar (cth. perhimpunan banyak kumpulan dan semua guru dalam
 satu rekod) kini diterima: rantaian pelajaran jarak besar
